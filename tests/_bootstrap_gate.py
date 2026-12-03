@@ -112,6 +112,7 @@ def _hermetic_env(home, kdir, extra=None):
         if key.startswith("AGENTWARE_"):
             del env[key]
     env["HOME"] = home
+    env["USERPROFILE"] = home
     env["AGENTWARE_KNOWLEDGE_DIR"] = kdir
     env["AGENTWARE_NESTED_UNITTEST"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"

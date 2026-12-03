@@ -361,6 +361,16 @@ class StageRunnerTest(unittest.TestCase):
         self.assertEqual(result["returncode"], 3)
         self.assertFalse(result["ok"])
 
+    def test_ciwf_every_python_entrypoint_stage_uses_python3(self):
+        """Direct script execution fails on platforms without shebang support."""
+        for stage in cg.STAGES:
+            argv = stage["argv"]
+            if argv and (argv[0] == "scripts/agentware"
+                         or argv[0].endswith(".py")):
+                self.fail("stage %s must invoke %r via 'python3' so "
+                          "run_stage rewrites it to sys.executable"
+                          % (stage["id"], argv[0]))
+
 
 if __name__ == "__main__":
     unittest.main()

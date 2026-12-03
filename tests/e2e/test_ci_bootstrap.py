@@ -138,6 +138,13 @@ class TheHealthSequenceTest(unittest.TestCase):
         bg.health(echo=False)
         self.assertEqual(before, bg._real_config_digest())
 
+    def test_ciboot_hermetic_env_isolates_both_home_and_userprofile(self):
+        """Windows `os.path.expanduser('~')` reads USERPROFILE before HOME."""
+        tmp_home = os.path.join(os.path.abspath(os.sep), "aw-isolated-home")
+        env = bg._hermetic_env(tmp_home, os.path.join(tmp_home, "kb"))
+        self.assertEqual(env["HOME"], tmp_home)
+        self.assertEqual(env["USERPROFILE"], tmp_home)
+
     def test_ciboot_a_broken_tree_is_reported_rather_than_passed(self):
         """Non-vacuity: the sequence must be able to FAIL on a real defect."""
         tmp = tempfile.mkdtemp(prefix="agentware-ciboot-broken-")
