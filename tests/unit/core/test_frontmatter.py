@@ -185,7 +185,8 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
     harness fields (`name`, `description`, `argument-hint`). `ensure_entry_frontmatter`
     used to treat ANY block as done, so the skill was registered with no `id` and the
     next `index rebuild` quarantined it ("missing frontmatter id") while
-    `index validate` stayed green.
+    `index validate` stayed green. The append is all-or-nothing: a block it cannot
+    complete so that rebuild reads back the registered row stays byte-identical.
     """
 
     REL = "skills/demo-skill/SKILL.md"
@@ -196,15 +197,35 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
     ENTRY = {"id": "skill-demo-skill", "title": "Skill: demo-skill",
              "category": "skills", "path": REL, "tags": ["skill"],
              "created": "2026-12-11", "summary": "Review UI code."}
+    # Blocks the append must leave alone: rebuild would read a value other than
+    # the row's (or reject one, failing the WHOLE rebuild), YAML would read the
+    # appended lines as scalar text or a duplicate key, or a CR would be dropped.
+    UNSAFE = {
+        "invalid category": "---\nname: x\ncategory: documents\n---\n",
+        "non-date last_verified": "---\nname: x\nlast_verified: 2024/01/02\n---\n",
+        "other valid values": "---\nname: x\ntags: [vendor]\nauthor: Vendor\n---\n",
+        "space before colon": "---\nname: x\nauthor : Vendor\n---\n",
+        "quoted key": '---\n"name": "x"\n"tags": ["vendor"]\n---\n',
+        "block-style values": "---\ntags:\n  - sheets\nsummary: >-\n  folded\n---\n",
+        "nested relates": "---\nmetadata:\n  relates: [supersedes:learn-x]\n---\n",
+        "folded org key": "---\ndescription: >\n  Probes.\n  status: green.\n---\n",
+        "indented close": "---\ndescription: |\n  Usage:\n  ---\n  more\n---\nbody\n",
+        "CRLF": "---\r\nname: x\r\ndescription: d\r\n---\r\n\r\nbody\r\n",
+        "bare CR": "---\rname: x\rdescription: d\r---\rbody\r",
+    }
 
     def _ensure(self, text):
         """Write `text` at REL and run the backfill once -> (wrote, text after)."""
+        wrote, raw = self._ensure_raw(text.encode("utf-8"))
+        return wrote, raw.decode("utf-8")
+
+    def _ensure_raw(self, raw):
         abs_path = os.path.join(self.kdir, self.REL)
         os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-        with open(abs_path, "w", encoding="utf-8") as f:
-            f.write(text)
+        with open(abs_path, "wb") as f:
+            f.write(raw)
         wrote = load_cli().ensure_entry_frontmatter(self.kdir, dict(self.ENTRY))
-        with open(abs_path, encoding="utf-8") as f:
+        with open(abs_path, "rb") as f:
             return wrote, f.read()
 
     def _block(self, text):
@@ -217,12 +238,12 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
         self.assertEqual(code, 0, err)
         self.assertIn(eid, [e["id"] for e in self.read_index()["entries"]], err)
 
-    def _stage_source(self):
+    def _stage_source(self, head=None):
         src = os.path.join(tempfile.mkdtemp(prefix="aw-ext-skill-"), "demo-skill")
         self.addCleanup(shutil.rmtree, os.path.dirname(src), True)
         os.makedirs(src)
         with open(os.path.join(src, "SKILL.md"), "w", encoding="utf-8") as f:
-            f.write(self.HEAD + self.BODY)
+            f.write((head or self.HEAD) + self.BODY)
         return src
 
     def _write_unbackfilled_kb_copy(self):
@@ -256,13 +277,32 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
         self.assertFalse(wrote)
         self.assertEqual(twice, once)
 
-    def test_keys_already_set_at_top_level_are_kept_not_duplicated(self):
-        _, text = self._ensure("---\nname: demo-skill\ntags: [vendor]\n"
-                               "author: Vendor\n---\nbody\n")
+    def test_a_top_level_key_that_agrees_with_the_row_is_kept_not_duplicated(self):
+        wrote, text = self._ensure("---\nname: demo-skill\ncategory: skills\n"
+                                   "tags: [skill]\n---\nbody\n")
+        self.assertTrue(wrote)
         keys = [ln.split(":", 1)[0] for ln in self._block(text)]
-        self.assertEqual((keys.count("tags"), keys.count("author")), (1, 1))
-        self.assertEqual(load_cli().split_frontmatter(text)[0]["tags"], ["vendor"])
+        self.assertEqual((keys.count("category"), keys.count("tags")), (1, 1))
         self.assertIn("id", keys)
+
+    def test_a_block_that_cannot_rebuild_to_the_row_is_left_byte_identical(self):
+        for case, text in self.UNSAFE.items():
+            with self.subTest(case):
+                raw = text.encode("utf-8")
+                self.assertEqual(self._ensure_raw(raw), (False, raw))
+
+    def test_a_colliding_skill_is_quarantined_alone_not_the_whole_rebuild(self):
+        # Keeping `category: documents` and appending an `id` once made EVERY
+        # `index rebuild` fail ("invalid category"), not just this entry's.
+        self._skill_add_source(self._stage_source(
+            "---\nname: demo-skill\ndescription: d\ncategory: documents\n---\n"))
+        before = [e["id"] for e in self.read_index()["entries"]]
+        code, _, err = self.run_cli(["index", "rebuild"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("QUARANTINED", err)
+        after = [e["id"] for e in self.read_index()["entries"]]  # re-sorted
+        self.assertEqual(sorted(after),
+                         sorted(i for i in before if i != "skill-demo-skill"))
 
     def test_nested_keys_do_not_count_as_present(self):
         # `split_frontmatter` reads a NESTED `id:` too; the top-level one is

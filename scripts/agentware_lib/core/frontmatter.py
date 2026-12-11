@@ -294,10 +294,12 @@ def _fm_upsert_relates_line(text, tokens):
 
 
 def _fm_top_level_keys(block):
-    """The keys `block`'s lines set at column 0. An INDENTED `key:` belongs to a
-    nested map (an upstream SKILL.md's `metadata:`), not to the entry itself."""
-    return {m.group(1) for m in
-            (re.match(r"([A-Za-z0-9_-]+):", ln) for ln in block) if m}
+    """The keys `block`'s UNINDENTED lines set, in every spelling YAML reads as that
+    key (`key:`, `key :`, `"key":`, `'key':`), so an append never duplicates one.
+    An indented `key:` belongs to a nested map (an upstream SKILL.md's `metadata:`),
+    not to the entry itself; a comment or an unindented `- item` sets no key."""
+    return {ln.partition(":")[0].strip().strip("\"'") for ln in block
+            if ":" in ln and ln[:1] not in (" ", "\t", "#", "-")}
 
 
 def split_frontmatter(text):
@@ -476,6 +478,30 @@ def build_entry_frontmatter(entry, kdir, author=None,
     return fm
 
 
+def _fm_append_missing_fields(parts, present, rendered):
+    """`parts` rejoined with `rendered`'s field lines for the keys `present` lacks
+    appended before the closing fence, or None if the result is unsafe to write.
+
+    Unsafe means `split_frontmatter` would NOT read the result exactly as it reads
+    `rendered` alone, so `index rebuild` would derive another row than the one
+    registered: a top-level value that differs from it (`category: documents`, which
+    fails the WHOLE rebuild, or a block-style `tags:`), or a nested or folded line
+    the indent-blind parser takes for an index key the row does not set. It also
+    means an INDENTED fence: YAML reads that as scalar text, so the lines would land
+    inside a value. None leaves the file as it was: rebuild quarantines it alone.
+    """
+    head, block, tail = parts
+    if head[0].rstrip() != "---" or tail[0].rstrip() != "---":
+        return None
+    # The rendered block's field lines, fences dropped: one renderer for both.
+    missing = [ln for ln in rendered.rstrip("\n").split("\n")[1:-1]
+               if ln.split(":", 1)[0] not in present]
+    text = "\n".join(head + block + missing + tail)
+    if split_frontmatter(text)[0] != split_frontmatter(rendered)[0]:
+        return None
+    return text
+
+
 def ensure_entry_frontmatter(kdir, entry, author=None,
                              source=DEFAULT_ENTRY_SOURCE):
     """Give `entry`'s file the frontmatter `index rebuild` needs. True iff it wrote.
@@ -485,19 +511,21 @@ def ensure_entry_frontmatter(kdir, entry, author=None,
     with a top-level `id` -> untouched. A block WITHOUT one was written for another
     schema (an upstream SKILL.md's `name`/`description`): APPEND the index fields it
     lacks before its closing fence. Treating it as done let `skill add` register
-    skills the next `index rebuild` quarantined ("missing frontmatter id"). Keys set
-    at column 0 are kept as written; nested keys do not count, and the appended
-    lines come last, so they are what `split_frontmatter` (indent-blind) reads.
+    skills the next `index rebuild` quarantined ("missing frontmatter id"). That
+    append is all-or-nothing (see _fm_append_missing_fields), and refuses a CR/CRLF
+    file, as `relate` does: the text-mode write would drop every CR, body included.
     """
     rel = entry.get("path")
     if not rel:
         return False
     abs_path = os.path.join(kdir, rel)
     try:
-        with open(abs_path, "r", encoding="utf-8") as f:
-            text = f.read()
+        with open(abs_path, "r", encoding="utf-8", newline="") as f:
+            raw = f.read()
     except OSError:
         return False
+    # Universal newlines, as a text-mode read (and so `index rebuild`) sees the file.
+    text = raw.replace("\r\n", "\n").replace("\r", "\n")
     parts = _frontmatter_block(text)
     present = _fm_top_level_keys(parts[1]) if parts is not None else set()
     if "id" in present:
@@ -507,11 +535,10 @@ def ensure_entry_frontmatter(kdir, entry, author=None,
     if parts is None:
         text = rendered + text
     else:
-        head, block, tail = parts
-        # The rendered block's field lines, fences dropped: one renderer for both.
-        missing = [ln for ln in rendered.rstrip("\n").split("\n")[1:-1]
-                   if ln.split(":", 1)[0] not in present]
-        text = "\n".join(head + block + missing + tail)
+        text = (_fm_append_missing_fields(parts, present, rendered)
+                if raw == text else None)
+        if text is None:
+            return False
     with open(abs_path, "w", encoding="utf-8") as f:
         f.write(text)
     return True

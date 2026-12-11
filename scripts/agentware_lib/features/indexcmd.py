@@ -69,10 +69,11 @@ def cmd_index_add(args):
             sys.stderr.write("agentware: %s\n" % add_err)
             return 1
 
-        # Ensure the registered (pre-existing) file is frontmatter-complete: if it
-        # lacks a frontmatter block, prepend one built from the entry + defaults so
-        # the file remains the rebuildable source of truth (C-1). Never overwrite an
-        # existing block (idempotent); never edit the body.
+        # Ensure the registered (pre-existing) file is frontmatter-complete, so it
+        # remains the rebuildable source of truth (C-1): a missing block is prepended
+        # from the entry + defaults; a block written for another schema gets the
+        # fields it lacks appended, only when the result rebuilds to this row.
+        # Never rewrites an existing line (idempotent); never edits the body.
         # Resolve per-user author for the frontmatter (team-mode provenance).
         _add_author = routing.resolve_user_handle()  # None => ensure_entry_frontmatter uses _operator_handle
         backfilled = frontmatter.ensure_entry_frontmatter(kdir, entry, author=_add_author)
@@ -268,9 +269,10 @@ def cmd_index_migrate(args):
     Bootstraps the rebuildable source of truth (C-1): each entry's `.md` gets a
     frontmatter block derived from its `index.json` row + defaults
     (author=operator handle, source=agent, last_verified=created): prepended, or
-    appended inside a block written for another schema (an upstream SKILL.md).
-    Bodies are never edited. Idempotent: a file whose block already sets its `id`
-    is skipped, so re-running is a no-op (reports 0 changed).
+    appended inside a block written for another schema (an upstream SKILL.md)
+    when the result rebuilds to that same row; otherwise that file is left as it
+    is. Bodies are never edited. Idempotent: a file whose block already sets its
+    `id` is skipped, so re-running is a no-op (reports 0 changed).
     """
     kdir = config.require_knowledge_dir()
     if not kdir:
