@@ -6,6 +6,8 @@ KB fixtures so nothing touches the operator's real knowledge base.
 
 import json
 import os
+import shutil
+import tempfile
 
 try:
     from tests._fixtures import SyntheticKBTestCase, load_cli
@@ -174,6 +176,142 @@ class IndexAddBackfillTests(SyntheticKBTestCase):
         self.assertFalse(json.loads(out)["frontmatter_backfilled"])
         with open(abs_path, encoding="utf-8") as f:
             self.assertEqual(f.read(), before)
+
+
+class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
+    """A file whose frontmatter block was written for ANOTHER schema.
+
+    The shape every `skill add` installs: a SKILL.md whose block carries only
+    harness fields (`name`, `description`, `argument-hint`). `ensure_entry_frontmatter`
+    used to treat ANY block as done, so the skill was registered with no `id` and the
+    next `index rebuild` quarantined it ("missing frontmatter id") while
+    `index validate` stayed green.
+    """
+
+    REL = "skills/demo-skill/SKILL.md"
+    HEAD = ("---\nname: demo-skill\ndescription: Review UI code.\n"
+            "argument-hint: <file-or-pattern>\n---\n")
+    # A `---` horizontal rule in the body: the FIRST fence must stay the close.
+    BODY = "\n# Demo\n\nReview these files: $ARGUMENTS\n\n---\n\nfooter\n"
+    ENTRY = {"id": "skill-demo-skill", "title": "Skill: demo-skill",
+             "category": "skills", "path": REL, "tags": ["skill"],
+             "created": "2026-12-11", "summary": "Review UI code."}
+
+    def _ensure(self, text):
+        """Write `text` at REL and run the backfill once -> (wrote, text after)."""
+        abs_path = os.path.join(self.kdir, self.REL)
+        os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+        with open(abs_path, "w", encoding="utf-8") as f:
+            f.write(text)
+        wrote = load_cli().ensure_entry_frontmatter(self.kdir, dict(self.ENTRY))
+        with open(abs_path, encoding="utf-8") as f:
+            return wrote, f.read()
+
+    def _block(self, text):
+        # `_frontmatter_block` is off the facade (see FrontmatterBlockTests._fm).
+        import agentware_lib.core.frontmatter as fm
+        return fm._frontmatter_block(text)[1]
+
+    def _rebuild_keeps(self, eid):
+        code, _, err = self.run_cli(["index", "rebuild"])
+        self.assertEqual(code, 0, err)
+        self.assertIn(eid, [e["id"] for e in self.read_index()["entries"]], err)
+
+    def _stage_source(self):
+        src = os.path.join(tempfile.mkdtemp(prefix="aw-ext-skill-"), "demo-skill")
+        self.addCleanup(shutil.rmtree, os.path.dirname(src), True)
+        os.makedirs(src)
+        with open(os.path.join(src, "SKILL.md"), "w", encoding="utf-8") as f:
+            f.write(self.HEAD + self.BODY)
+        return src
+
+    def _write_unbackfilled_kb_copy(self):
+        """The file a pre-fix `skill add` left in the KB: the harness block only."""
+        os.makedirs(os.path.join(self.kdir, "skills", "demo-skill"))
+        with open(os.path.join(self.kdir, self.REL), "w", encoding="utf-8") as f:
+            f.write(self.HEAD + self.BODY)
+
+    def _skill_add_source(self, src):
+        code, out, err = self.run_cli(["skill", "add", "--source", src,
+                                       "--allow-external", "--format", "json"])
+        self.assertEqual(code, 0, err)
+        self.assertTrue(json.loads(out)["indexed"])
+
+    def test_missing_index_fields_are_appended_and_the_rest_is_byte_preserved(self):
+        wrote, text = self._ensure(self.HEAD + self.BODY)
+        self.assertTrue(wrote)
+        # The harness lines still lead the block, unchanged and in order ...
+        self.assertEqual(self._block(text)[:3], self.HEAD.split("\n")[1:4])
+        # ... the index fields follow them inside the SAME block ...
+        fields, body = load_cli().split_frontmatter(text)
+        for k in ("id", "title", "category", "tags", "created", "summary"):
+            self.assertEqual(fields[k], self.ENTRY[k], k)
+        # ... and the body, horizontal rule included, is byte-identical.
+        self.assertEqual(body, self.BODY)
+
+    def test_a_second_call_writes_nothing(self):
+        wrote, once = self._ensure(self.HEAD + self.BODY)
+        self.assertTrue(wrote)
+        wrote, twice = self._ensure(once)
+        self.assertFalse(wrote)
+        self.assertEqual(twice, once)
+
+    def test_keys_already_set_at_top_level_are_kept_not_duplicated(self):
+        _, text = self._ensure("---\nname: demo-skill\ntags: [vendor]\n"
+                               "author: Vendor\n---\nbody\n")
+        keys = [ln.split(":", 1)[0] for ln in self._block(text)]
+        self.assertEqual((keys.count("tags"), keys.count("author")), (1, 1))
+        self.assertEqual(load_cli().split_frontmatter(text)[0]["tags"], ["vendor"])
+        self.assertIn("id", keys)
+
+    def test_nested_keys_do_not_count_as_present(self):
+        # `split_frontmatter` reads a NESTED `id:` too; the top-level one is
+        # appended LAST, so it is the value every reader ends up with.
+        _, text = self._ensure("---\nname: demo-skill\nmetadata:\n"
+                               "  id: vendor-internal\n---\nbody\n")
+        self.assertEqual(load_cli().split_frontmatter(text)[0]["id"],
+                         "skill-demo-skill")
+        self.assertIn("\n  id: vendor-internal\n", text)
+
+    def test_an_empty_block_is_filled(self):
+        _, text = self._ensure("---\n---\nbody\n")
+        fields, body = load_cli().split_frontmatter(text)
+        self.assertEqual((fields["id"], body), ("skill-demo-skill", "body\n"))
+
+    def test_skill_add_source_is_kept_by_index_rebuild(self):
+        # THE regression, on the path it was found on: an upstream SKILL.md.
+        self._skill_add_source(self._stage_source())
+        self._rebuild_keeps("skill-demo-skill")
+
+    def test_skill_add_again_repairs_an_install_a_rebuild_already_dropped(self):
+        # Once a rebuild has dropped the row, `index migrate-frontmatter` cannot see
+        # the file. Re-adding registers it again; the copy is no-clobber, so the
+        # backfill has to reach the file already in the KB.
+        self._write_unbackfilled_kb_copy()
+        self._skill_add_source(self._stage_source())
+        self._rebuild_keeps("skill-demo-skill")
+
+    def test_skill_add_from_the_catalog_is_kept_by_index_rebuild(self):
+        # The catalog's own SKILL.md files carry the same name/description block.
+        code, _, err = self.run_cli(["skill", "add", "skill-vetter"])
+        self.assertEqual(code, 0, err)
+        self._rebuild_keeps("skill-skill-vetter")
+
+    def test_migrate_frontmatter_repairs_an_entry_registered_before_the_fix(self):
+        # What a pre-fix `skill add` left behind until the next rebuild: an index row
+        # and a file it never backfilled. `relate` refuses it and names this verb.
+        load_cli()
+        import agentware_lib.knowledge.index as index
+        self._write_unbackfilled_kb_copy()
+        idx, _ = index.load_index(self.kdir)
+        index._do_add(self.kdir, idx, "skill-demo-skill", "Skill: demo-skill",
+                      "skills", self.REL, ["skill"], "Review UI code.")
+        index.save_index(self.kdir, idx)
+        code, out, err = self.run_cli(["index", "migrate-frontmatter",
+                                       "--format", "json"])
+        self.assertEqual(code, 0, err)
+        self.assertIn(self.REL, json.loads(out)["migrated"])
+        self._rebuild_keeps("skill-demo-skill")
 
 
 class LegacyToleranceTests(SyntheticKBTestCase):

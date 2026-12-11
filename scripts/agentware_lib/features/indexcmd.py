@@ -263,12 +263,13 @@ def cmd_index_sync(args):
 
 
 def cmd_index_migrate(args):
-    """One-time backfill: prepend frontmatter to every indexed entry file.
+    """One-time backfill: give every indexed entry file its index frontmatter.
 
     Bootstraps the rebuildable source of truth (C-1): each entry's `.md` gets a
     frontmatter block derived from its `index.json` row + defaults
-    (author=operator handle, source=agent, last_verified=created). PREPEND only —
-    bodies are never edited. Idempotent: a file that already carries frontmatter
+    (author=operator handle, source=agent, last_verified=created): prepended, or
+    appended inside a block written for another schema (an upstream SKILL.md).
+    Bodies are never edited. Idempotent: a file whose block already sets its `id`
     is skipped, so re-running is a no-op (reports 0 changed).
     """
     kdir = config.require_knowledge_dir()

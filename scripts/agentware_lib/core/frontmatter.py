@@ -293,6 +293,13 @@ def _fm_upsert_relates_line(text, tokens):
     return "\n".join(head + block + [line] + tail)
 
 
+def _fm_top_level_keys(block):
+    """The keys `block`'s lines set at column 0. An INDENTED `key:` belongs to a
+    nested map (an upstream SKILL.md's `metadata:`), not to the entry itself."""
+    return {m.group(1) for m in
+            (re.match(r"([A-Za-z0-9_-]+):", ln) for ln in block) if m}
+
+
 def split_frontmatter(text):
     """Return (fields_dict_or_None, body_text).
 
@@ -471,12 +478,16 @@ def build_entry_frontmatter(entry, kdir, author=None,
 
 def ensure_entry_frontmatter(kdir, entry, author=None,
                              source=DEFAULT_ENTRY_SOURCE):
-    """Prepend a frontmatter block to `entry`'s file iff it lacks one.
+    """Give `entry`'s file the frontmatter `index rebuild` needs. True iff it wrote.
 
-    Idempotent: a file that already carries a frontmatter block is left untouched
-    (returns False). PREPEND only — never edits the body. Returns True if it wrote
-    a block. The block is derived from the index `entry` row + defaults so the
-    file becomes the rebuildable source of truth (C-1, C-3).
+    Idempotent; never rewrites a line already in the file. Fields come from the
+    index `entry` row + defaults (C-1, C-3). No block -> PREPEND a full one. A block
+    with a top-level `id` -> untouched. A block WITHOUT one was written for another
+    schema (an upstream SKILL.md's `name`/`description`): APPEND the index fields it
+    lacks before its closing fence. Treating it as done let `skill add` register
+    skills the next `index rebuild` quarantined ("missing frontmatter id"). Keys set
+    at column 0 are kept as written; nested keys do not count, and the appended
+    lines come last, so they are what `split_frontmatter` (indent-blind) reads.
     """
     rel = entry.get("path")
     if not rel:
@@ -487,12 +498,22 @@ def ensure_entry_frontmatter(kdir, entry, author=None,
             text = f.read()
     except OSError:
         return False
-    existing, _ = split_frontmatter(text)
-    if existing is not None:
+    parts = _frontmatter_block(text)
+    present = _fm_top_level_keys(parts[1]) if parts is not None else set()
+    if "id" in present:
         return False
-    fm = build_entry_frontmatter(entry, kdir, author=author, source=source)
+    rendered = render_frontmatter(
+        build_entry_frontmatter(entry, kdir, author=author, source=source))
+    if parts is None:
+        text = rendered + text
+    else:
+        head, block, tail = parts
+        # The rendered block's field lines, fences dropped: one renderer for both.
+        missing = [ln for ln in rendered.rstrip("\n").split("\n")[1:-1]
+                   if ln.split(":", 1)[0] not in present]
+        text = "\n".join(head + block + missing + tail)
     with open(abs_path, "w", encoding="utf-8") as f:
-        f.write(render_frontmatter(fm) + text)
+        f.write(text)
     return True
 
 

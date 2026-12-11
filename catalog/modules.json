@@ -4627,6 +4627,7 @@
         "_fm_parse_tags",
         "_fm_quote",
         "_fm_split_inline_list",
+        "_fm_top_level_keys",
         "_fm_upsert_relates_line",
         "_frontmatter_block",
         "_operator_handle",
