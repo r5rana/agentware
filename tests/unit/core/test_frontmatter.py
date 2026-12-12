@@ -179,14 +179,10 @@ class IndexAddBackfillTests(SyntheticKBTestCase):
 
 
 class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
-    """A file whose frontmatter block was written for ANOTHER schema.
-
-    The shape every `skill add` installs: a SKILL.md whose block carries only
-    harness fields (`name`, `description`, `argument-hint`). `ensure_entry_frontmatter`
-    used to treat ANY block as done, so the skill was registered with no `id` and the
-    next `index rebuild` quarantined it ("missing frontmatter id") while
-    `index validate` stayed green. The append is all-or-nothing: a block it cannot
-    complete so that rebuild reads back the registered row stays byte-identical.
+    """A block written for ANOTHER schema: the SKILL.md every `skill add` installs
+    (`name`, `description`, `argument-hint`). Treated as done, it left the skill with
+    no `id`, so `index rebuild` quarantined it while `index validate` stayed green.
+    The append is all-or-nothing; a block it cannot safely complete stays as it was.
     """
 
     REL = "skills/demo-skill/SKILL.md"
@@ -197,14 +193,14 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
     ENTRY = {"id": "skill-demo-skill", "title": "Skill: demo-skill",
              "category": "skills", "path": REL, "tags": ["skill"],
              "created": "2026-12-11", "summary": "Review UI code."}
-    # Blocks the append must leave alone: rebuild would read a value other than
-    # the row's (or reject one, failing the WHOLE rebuild), YAML would read the
-    # appended lines as scalar text or a duplicate key, or a CR would be dropped.
+    # Left alone: rebuild would read a value other than the row's (or reject one,
+    # failing the WHOLE rebuild), YAML would misread the appended lines, or a CR
+    # would be dropped. A (text, row) pair also overrides the entry row.
     UNSAFE = {
         "invalid category": "---\nname: x\ncategory: documents\n---\n",
         "non-date last_verified": "---\nname: x\nlast_verified: 2024/01/02\n---\n",
         "other valid values": "---\nname: x\ntags: [vendor]\nauthor: Vendor\n---\n",
-        "space before colon": "---\nname: x\nauthor : Vendor\n---\n",
+        "space before colon": "---\nname: x\ntags : [vendor]\n---\n",
         "quoted key": '---\n"name": "x"\n"tags": ["vendor"]\n---\n',
         "block-style values": "---\ntags:\n  - sheets\nsummary: >-\n  folded\n---\n",
         "nested relates": "---\nmetadata:\n  relates: [supersedes:learn-x]\n---\n",
@@ -212,6 +208,12 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
         "indented close": "---\ndescription: |\n  Usage:\n  ---\n  more\n---\nbody\n",
         "CRLF": "---\r\nname: x\r\ndescription: d\r\n---\r\n\r\nbody\r\n",
         "bare CR": "---\rname: x\rdescription: d\r---\rbody\r",
+        "Pandoc block closed by ...": "---\nlang: en\n...\n\nProse.\n\n---\nmore\n",
+        "prose after a thematic break": "---\nIntro paragraph.\n---\nbody\n",
+        "indented root mapping": "---\n  name: x\n  description: d\n---\n",
+        "newline in a row value": (HEAD, {"summary": "line1\nline2"}),
+        "fence in a row value": (HEAD, {"summary": "x\n---\ny"}),
+        "tag YAML must quote": (HEAD, {"tags": ["@types/node"]}),
     }
 
     def _ensure(self, text):
@@ -277,17 +279,20 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
         self.assertFalse(wrote)
         self.assertEqual(twice, once)
 
-    def test_a_top_level_key_that_agrees_with_the_row_is_kept_not_duplicated(self):
+    def test_a_compatible_top_level_key_is_kept_not_duplicated(self):
+        # A value the row agrees with, or the block's own `author` (no index column).
         wrote, text = self._ensure("---\nname: demo-skill\ncategory: skills\n"
-                                   "tags: [skill]\n---\nbody\n")
+                                   "tags: [skill]\nauthor: Jane Doe\n---\nbody\n")
         self.assertTrue(wrote)
         keys = [ln.split(":", 1)[0] for ln in self._block(text)]
-        self.assertEqual((keys.count("category"), keys.count("tags")), (1, 1))
+        self.assertEqual([keys.count(k) for k in ("category", "tags", "author")], [1] * 3)
         self.assertIn("id", keys)
 
-    def test_a_block_that_cannot_rebuild_to_the_row_is_left_byte_identical(self):
-        for case, text in self.UNSAFE.items():
+    def test_an_unsafe_block_or_row_is_left_byte_identical(self):
+        for case, spec in self.UNSAFE.items():
+            text, row = spec if isinstance(spec, tuple) else (spec, {})
             with self.subTest(case):
+                self.ENTRY = dict(type(self).ENTRY, **row)
                 raw = text.encode("utf-8")
                 self.assertEqual(self._ensure_raw(raw), (False, raw))
 

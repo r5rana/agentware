@@ -478,28 +478,49 @@ def build_entry_frontmatter(entry, kdir, author=None,
     return fm
 
 
+def _fm_block_takes_appends(parts):
+    """True if `parts`' block is a YAML mapping rooted at column 0 between unindented
+    fences. A prose or `...` line, an indented root or an indented fence means YAML
+    would not read lines appended to the block as its keys."""
+    head, block, tail = parts
+    body = [ln for ln in block if ln.strip() and not ln.lstrip().startswith("#")]
+    rooted = not body or (body[0][:1] not in " \t-" and ":" in body[0])
+    keyed = all(":" in ln or ln[:1] in " \t-" for ln in body)
+    return rooted and keyed and head[0].rstrip() == tail[0].rstrip() == "---"
+
+
+def _fm_lines_are_plain(lines, fresh):
+    """True if every rendered field line (`fresh` is their parse) is ONE line YAML
+    reads as agentware does: a newline in a value truncates it, a `---` in one closes
+    the block early, an unquoted list item like `@types/node` breaks YAML readers."""
+    lists = [ln.partition(":")[2].strip() for ln in lines]
+    items = [i.strip() for v in lists if v[:1] == "["
+             for i in _fm_split_inline_list(v[1:-1])]
+    return len(lines) == len(fresh) and not any("\r" in ln for ln in lines) and not any(
+        i and i[0] != '"' and _fm_needs_quote(i) for i in items)
+
+
 def _fm_append_missing_fields(parts, present, rendered):
     """`parts` rejoined with `rendered`'s field lines for the keys `present` lacks
-    appended before the closing fence, or None if the result is unsafe to write.
-
-    Unsafe means `split_frontmatter` would NOT read the result exactly as it reads
-    `rendered` alone, so `index rebuild` would derive another row than the one
-    registered: a top-level value that differs from it (`category: documents`, which
-    fails the WHOLE rebuild, or a block-style `tags:`), or a nested or folded line
-    the indent-blind parser takes for an index key the row does not set. It also
-    means an INDENTED fence: YAML reads that as scalar text, so the lines would land
-    inside a value. None leaves the file as it was: rebuild quarantines it alone.
+    appended before the closing fence, or None (the file stays as it was, so rebuild
+    quarantines it alone) if the block or the lines are not plain YAML (see above),
+    or if `split_frontmatter` would not read the result exactly as it reads `rendered`
+    alone, so `index rebuild` would derive another row than the one registered: a
+    differing top-level value (`category: documents` fails the WHOLE rebuild), a
+    block-style value, or a nested or folded line read as an index key the row lacks.
+    Only a non-empty top-level `author:` may differ: no index column reads it.
     """
+    lines = rendered.rstrip("\n").split("\n")[1:-1]  # fences dropped: one renderer
+    fresh = split_frontmatter(rendered)[0]
+    if not (_fm_block_takes_appends(parts) and _fm_lines_are_plain(lines, fresh)):
+        return None
     head, block, tail = parts
-    if head[0].rstrip() != "---" or tail[0].rstrip() != "---":
-        return None
-    # The rendered block's field lines, fences dropped: one renderer for both.
-    missing = [ln for ln in rendered.rstrip("\n").split("\n")[1:-1]
-               if ln.split(":", 1)[0] not in present]
+    missing = [ln for ln in lines if ln.split(":", 1)[0] not in present]
     text = "\n".join(head + block + missing + tail)
-    if split_frontmatter(text)[0] != split_frontmatter(rendered)[0]:
-        return None
-    return text
+    merged = split_frontmatter(text)[0]
+    if merged.get("author"):  # the block's own author line: kept, as written
+        merged["author"] = fresh.get("author")
+    return text if merged == fresh else None
 
 
 def ensure_entry_frontmatter(kdir, entry, author=None,
