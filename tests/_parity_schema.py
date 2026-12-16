@@ -33,6 +33,7 @@ Stdlib only. Never touches the real knowledge base.
 
 import os
 import subprocess
+import sys
 import tempfile
 
 SCHEMA = 1
@@ -123,9 +124,9 @@ def _run_cli_absent(root, probe):
     with tempfile.TemporaryDirectory(prefix="aw-probe-kb-") as kdir:
         env["AGENTWARE_KNOWLEDGE_DIR"] = kdir
         try:
-            proc = subprocess.run([entry] + list(probe["argv"]), env=env,
-                                  capture_output=True, text=True, timeout=120,
-                                  cwd=root)
+            proc = subprocess.run([sys.executable, entry] + list(probe["argv"]),
+                                  env=env, capture_output=True, text=True,
+                                  timeout=120, cwd=root)
         except (OSError, subprocess.SubprocessError) as exc:
             return False, "probe could not run: %s" % (exc,)
     if proc.returncode == 0:

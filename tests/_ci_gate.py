@@ -112,7 +112,7 @@ def _suite_stages():
 STAGES = tuple(
     [
         _stage("steering-lint", "steering lint (--strict)",
-               ("scripts/agentware", "steering", "lint", "--strict"),
+               ("python3", "scripts/agentware", "steering", "lint", "--strict"),
                (FULL, BOOTSTRAP),
                "R-PKG-04: every steering rule is atomic, id'd and within the "
                "character budget. Runs first because it is seconds and a "
