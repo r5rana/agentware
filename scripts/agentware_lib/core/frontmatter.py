@@ -293,6 +293,15 @@ def _fm_upsert_relates_line(text, tokens):
     return "\n".join(head + block + [line] + tail)
 
 
+def _fm_top_level_keys(block):
+    """The keys `block`'s UNINDENTED lines set, in every spelling YAML reads as that
+    key (`key:`, `key :`, `"key":`, `'key':`), so an append never duplicates one.
+    An indented `key:` belongs to a nested map (an upstream SKILL.md's `metadata:`),
+    not to the entry itself; a comment or an unindented `- item` sets no key."""
+    return {ln.partition(":")[0].strip().strip("\"'") for ln in block
+            if ":" in ln and ln[:1] not in (" ", "\t", "#", "-")}
+
+
 def split_frontmatter(text):
     """Return (fields_dict_or_None, body_text).
 
@@ -469,30 +478,90 @@ def build_entry_frontmatter(entry, kdir, author=None,
     return fm
 
 
+def _fm_block_takes_appends(parts):
+    """True if `parts`' block is a YAML mapping rooted at column 0 between unindented
+    fences. A prose or `...` line, an indented root or an indented fence means YAML
+    would not read lines appended to the block as its keys."""
+    head, block, tail = parts
+    body = [ln for ln in block if ln.strip() and not ln.lstrip().startswith("#")]
+    rooted = not body or (body[0][:1] not in " \t-" and ":" in body[0])
+    keyed = all(":" in ln or ln[:1] in " \t-" for ln in body)
+    return rooted and keyed and head[0].rstrip() == tail[0].rstrip() == "---"
+
+
+def _fm_lines_are_plain(lines, fresh):
+    """True if every rendered field line (`fresh` is their parse) is ONE line YAML
+    reads as agentware does: a newline in a value truncates it, a `---` in one closes
+    the block early, an unquoted list item like `@types/node` breaks YAML readers."""
+    lists = [ln.partition(":")[2].strip() for ln in lines]
+    items = [i.strip() for v in lists if v[:1] == "["
+             for i in _fm_split_inline_list(v[1:-1])]
+    return len(lines) == len(fresh) and not any("\r" in ln for ln in lines) and not any(
+        i and i[0] != '"' and _fm_needs_quote(i) for i in items)
+
+
+def _fm_append_missing_fields(parts, present, rendered):
+    """`parts` rejoined with `rendered`'s field lines for the keys `present` lacks
+    appended before the closing fence, or None (the file stays as it was, so rebuild
+    quarantines it alone) if the block or the lines are not plain YAML (see above),
+    or if `split_frontmatter` would not read the result exactly as it reads `rendered`
+    alone, so `index rebuild` would derive another row than the one registered: a
+    differing top-level value (`category: documents` fails the WHOLE rebuild), a
+    block-style value, or a nested or folded line read as an index key the row lacks.
+    Only a non-empty top-level `author:` may differ: no index column reads it.
+    """
+    lines = rendered.rstrip("\n").split("\n")[1:-1]  # fences dropped: one renderer
+    fresh = split_frontmatter(rendered)[0]
+    if not (_fm_block_takes_appends(parts) and _fm_lines_are_plain(lines, fresh)):
+        return None
+    head, block, tail = parts
+    missing = [ln for ln in lines if ln.split(":", 1)[0] not in present]
+    text = "\n".join(head + block + missing + tail)
+    merged = split_frontmatter(text)[0]
+    if merged.get("author"):  # the block's own author line: kept, as written
+        merged["author"] = fresh.get("author")
+    return text if merged == fresh else None
+
+
 def ensure_entry_frontmatter(kdir, entry, author=None,
                              source=DEFAULT_ENTRY_SOURCE):
-    """Prepend a frontmatter block to `entry`'s file iff it lacks one.
+    """Give `entry`'s file the frontmatter `index rebuild` needs. True iff it wrote.
 
-    Idempotent: a file that already carries a frontmatter block is left untouched
-    (returns False). PREPEND only — never edits the body. Returns True if it wrote
-    a block. The block is derived from the index `entry` row + defaults so the
-    file becomes the rebuildable source of truth (C-1, C-3).
+    Idempotent; never rewrites a line already in the file. Fields come from the
+    index `entry` row + defaults (C-1, C-3). No block -> PREPEND a full one. A block
+    with a top-level `id` -> untouched. A block WITHOUT one was written for another
+    schema (an upstream SKILL.md's `name`/`description`): APPEND the index fields it
+    lacks before its closing fence. Treating it as done let `skill add` register
+    skills the next `index rebuild` quarantined ("missing frontmatter id"). That
+    append is all-or-nothing (see _fm_append_missing_fields), and refuses a CR/CRLF
+    file, as `relate` does: the text-mode write would drop every CR, body included.
     """
     rel = entry.get("path")
     if not rel:
         return False
     abs_path = os.path.join(kdir, rel)
     try:
-        with open(abs_path, "r", encoding="utf-8") as f:
-            text = f.read()
+        with open(abs_path, "r", encoding="utf-8", newline="") as f:
+            raw = f.read()
     except OSError:
         return False
-    existing, _ = split_frontmatter(text)
-    if existing is not None:
+    # Universal newlines, as a text-mode read (and so `index rebuild`) sees the file.
+    text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    parts = _frontmatter_block(text)
+    present = _fm_top_level_keys(parts[1]) if parts is not None else set()
+    if "id" in present:
         return False
-    fm = build_entry_frontmatter(entry, kdir, author=author, source=source)
+    rendered = render_frontmatter(
+        build_entry_frontmatter(entry, kdir, author=author, source=source))
+    if parts is None:
+        text = rendered + text
+    else:
+        text = (_fm_append_missing_fields(parts, present, rendered)
+                if raw == text else None)
+        if text is None:
+            return False
     with open(abs_path, "w", encoding="utf-8") as f:
-        f.write(render_frontmatter(fm) + text)
+        f.write(text)
     return True
 
 
