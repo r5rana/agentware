@@ -134,10 +134,11 @@ _SCRUB = (
 def session_env(kb, home):
     """A hermetic environment with team mode UNSET (see the module docstring)."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("AGENTWARE_")}
-    env["HOME"] = home
+    env["HOME"] = env["USERPROFILE"] = home  # `~` on Windows is the latter
     env["AGENTWARE_KNOWLEDGE_DIR"] = kb
     env["COLUMNS"] = "80"
     env["LC_ALL"] = "C.UTF-8"
+    env["PYTHONUTF8"] = "1"  # both trees, or Windows decodes them differently
     env["PYTHONHASHSEED"] = "0"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     for key in ("AGENTWARE_ORG_ROOT", "AGENTWARE_TEAM"):
@@ -161,7 +162,7 @@ def invoke(root, argv, kb, home, timeout=180):
     try:
         proc = subprocess.run(cli_argv(root, argv, kb, home), cwd=root,
                               capture_output=True, text=True,
-                              env=session_env(kb, home), timeout=timeout)
+                              encoding="utf-8", env=session_env(kb, home), timeout=timeout)
         return proc.returncode, proc.stdout, proc.stderr
     except subprocess.TimeoutExpired:
         return 124, "", "TIMEOUT after %ss" % timeout
@@ -174,6 +175,7 @@ def normalize(text, root, kb, home):
                                 key=lambda p: -len(p[0])):
         text = text.replace(needle, token)
         text = text.replace(os.path.realpath(needle), token)
+        text = text.replace(needle.replace("\\", "\\\\"), token)  # inside JSON
     for pattern, token in _SCRUB:
         text = pattern.sub(token, text)
     return text
