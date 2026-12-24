@@ -328,13 +328,13 @@ def _propose_author(args, slug, ref, fmt):
 
     if not exists:
         os.makedirs(pdir, exist_ok=True)
-        with open(skill_md, "w", encoding="utf-8") as f:
+        with open(skill_md, "w", encoding="utf-8", newline="\n") as f:
             f.write(_render_proposal_skill_md(slug, kdir, body, author, created))
 
     # Append the ledger event (append-only; one line per occurrence). The count
     # is DERIVED from unique refs — the stored events are the audit trail.
     event = _propose_ledger_event(args, ref, author, created)
-    with open(_kp.proposal_ledger_path(kdir, slug), "a", encoding="utf-8") as f:
+    with open(_kp.proposal_ledger_path(kdir, slug), "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
 
     # Recall-visible immediately (never in the skills roster — Task 5 invariant).

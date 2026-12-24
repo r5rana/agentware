@@ -292,7 +292,7 @@ def _ingest_register(kdir, data, candidate):
          "created": created, "summary": summary},
         kdir, source="imported")
     os.makedirs(index.learnings_dir(kdir), exist_ok=True)
-    with open(abs_path, "w", encoding="utf-8") as f:
+    with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(curationrender._render_learning(fm, body))
     entry, add_err = index._do_add(
         kdir, data, eid, title, "learnings", rel_path, tag_list, summary,
@@ -320,7 +320,7 @@ def _ingest_write_staging(kdir, source, candidates):
         shutil.rmtree(previews, ignore_errors=True)
     os.makedirs(previews, exist_ok=True)
     with open(os.path.join(abs_dir, "candidates.jsonl"), "w",
-              encoding="utf-8") as f:
+              encoding="utf-8", newline="\n") as f:
         for c in candidates:
             f.write(json.dumps(c, ensure_ascii=False, sort_keys=True) + "\n")
     for c in candidates:
@@ -333,7 +333,7 @@ def _ingest_write_staging(kdir, source, candidates):
             % (c["source_kind"], c["source_ref"], c["title"], c["topic"],
                ", ".join(c["tags"]) or "_(none)_", c["content"]))
         with open(os.path.join(previews, "%s.md" % (c["topic"] or "_empty")),
-                  "w", encoding="utf-8") as f:
+                  "w", encoding="utf-8", newline="\n") as f:
             f.write(preview)
     return rel_dir.replace(os.sep, "/")
 
@@ -350,7 +350,7 @@ def _ingest_emit_metric(kdir, source, counts, ts=None):
         logs = os.path.join(kdir, "logs")
         os.makedirs(logs, exist_ok=True)
         with open(os.path.join(logs, "metrics.jsonl"), "a",
-                  encoding="utf-8") as f:
+                  encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         pass

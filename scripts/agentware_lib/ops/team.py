@@ -127,7 +127,7 @@ def _registry_add_member_locked(org_root, user, team, max_retries):
             # Write atomically (tmp + rename) so a concurrent reader never sees a
             # half-written file.
             tmp = p + ".tmp.%d" % attempt
-            with open(tmp, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(reg, f, indent=2, sort_keys=True)
                 f.write("\n")
             filelock.retry_busy(os.replace, tmp, p)
@@ -153,7 +153,7 @@ def _scaffold_team_dir(org_root, team):
     # Seed a MAIN.md stub if absent (team profile — injected at session start).
     main = os.path.join(tdir, "MAIN.md")
     if not os.path.exists(main):
-        with open(main, "w", encoding="utf-8") as f:
+        with open(main, "w", encoding="utf-8", newline="\n") as f:
             f.write("# %s — Team Knowledge Base (MAIN)\n\n"
                     "> Team profile + active-work table. Injected at session start.\n\n"
                     "## Team members\n\n| Handle | Role |\n|--------|------|\n\n"

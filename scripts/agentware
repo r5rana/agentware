@@ -61,4 +61,11 @@ from agentware_lib import strangler as _strangler  # noqa: E402,F401
 main = _cli.main
 
 if __name__ == "__main__":
+    if os.name == "nt":
+        # A piped stream defaults to the ANSI code page there: text piped in is
+        # garbled, and printing a symbol outside that page raises. The knowledge
+        # base and every caller of this CLI use UTF-8.
+        for _stream in (sys.stdin, sys.stdout, sys.stderr):
+            if _stream is not None:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1:]))

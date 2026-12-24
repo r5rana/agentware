@@ -58,6 +58,10 @@ if command -v jq >/dev/null 2>&1; then AW_HAVE_JQ=1; fi
 AW_HAVE_PY=""
 if command -v python3 >/dev/null 2>&1; then AW_HAVE_PY=1; fi
 
+# On Windows python3 reads and writes pipes in the ANSI code page unless told
+# otherwise, which garbles prompts and leaves the rendered transcripts empty.
+case "${OSTYPE:-}" in msys*|cygwin*) export PYTHONUTF8=1 ;; esac
+
 # The python3 rung of the JSON ladder. Held as ONE string so the fallback cannot
 # drift between call sites the way the inline copies did. Reads the document on
 # stdin and takes (jq-style dotted path, mode) as argv, so no untrusted value is

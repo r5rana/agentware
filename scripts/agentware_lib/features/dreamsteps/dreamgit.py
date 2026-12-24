@@ -48,7 +48,7 @@ def _git_timed(target, *args, **kwargs):
         # kill the entire group (git + ssh + pack-objects) on timeout.
         proc = subprocess.Popen(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, start_new_session=True, **kwargs)
+            text=True, encoding="utf-8", errors="replace", start_new_session=True, **kwargs)
         with proc:
             try:
                 stdout, stderr = proc.communicate(timeout=timeout)

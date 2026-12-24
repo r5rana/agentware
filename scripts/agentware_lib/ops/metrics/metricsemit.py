@@ -103,7 +103,7 @@ def emit_onboarding_metric(kdir, mode, user_handle=None, ts=None):
         logs = os.path.join(kdir, "logs")
         os.makedirs(logs, exist_ok=True)
         with open(os.path.join(logs, "metrics.jsonl"), "a",
-                  encoding="utf-8") as f:
+                  encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
         return True
     except OSError:

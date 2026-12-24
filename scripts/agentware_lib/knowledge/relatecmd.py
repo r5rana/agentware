@@ -149,7 +149,7 @@ def _relate_write_md(abs_path, rel_path, text, fields, body, new_tokens):
                 "migrate-frontmatter': %s" % rel_path)
     tmp = abs_path + ".tmp"
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(new_text)
             f.flush()
             os.fsync(f.fileno())

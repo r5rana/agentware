@@ -80,7 +80,7 @@ def _atomic_write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = "%s.tmp.%d" % (path, os.getpid())
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         filelock.retry_busy(os.replace, tmp, path)
     except BaseException:

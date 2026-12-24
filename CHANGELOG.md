@@ -92,6 +92,11 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **Text went wrong on Windows.** `recall` and `query` crashed when a result held a
+  symbol such as an arrow or a check mark, text piped into `learn --content -` was
+  saved garbled if it was not plain English, session transcripts came out empty,
+  and `relate` refused every entry saved there because of its line endings. Input
+  and output are now UTF-8, and files are written with LF, on every platform.
 - **Teammates joining at once could drop each other.** `team create` and
   `team register` updated the member list without a lock, on every platform, so
   concurrent joins all reported success and some were lost.

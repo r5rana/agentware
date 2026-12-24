@@ -560,7 +560,7 @@ def ensure_entry_frontmatter(kdir, entry, author=None,
                 if raw == text else None)
         if text is None:
             return False
-    with open(abs_path, "w", encoding="utf-8") as f:
+    with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     return True
 

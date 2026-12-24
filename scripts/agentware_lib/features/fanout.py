@@ -408,7 +408,7 @@ def _run_gate(cmd, repo, kb_repo):
     try:
         cp = subprocess.run(cmd, shell=True, cwd=repo, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True)
+                            text=True, encoding="utf-8", errors="replace")
         return cp.returncode, cp.stdout or ""
     except Exception as exc:  # pragma: no cover - defensive
         return 1, str(exc)

@@ -345,10 +345,10 @@ def _rebuild_kb_locked(kdir):
         d = os.path.join(kdir, sub)
         if not os.path.isdir(d):
             continue
-        with open(os.path.join(d, "index.md"), "w", encoding="utf-8") as f:
+        with open(os.path.join(d, "index.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write(indexvalidate._render_roster(sub, data["entries"]))
         rosters.append("%s/index.md" % sub)
-    with open(indexread.features_path(kdir), "w", encoding="utf-8") as f:
+    with open(indexread.features_path(kdir), "w", encoding="utf-8", newline="\n") as f:
         f.write(curation._render_features(data))
     return data, rosters, []
 

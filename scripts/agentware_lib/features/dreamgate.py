@@ -298,7 +298,7 @@ def dream_acquire_lock(kdir, now=None, pid=None, ttl=DREAM_LOCK_TTL_SEC,
             except OSError:
                 return False
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
                     f.write(rec)
                     f.flush()
                     os.fsync(f.fileno())

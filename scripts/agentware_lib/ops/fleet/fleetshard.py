@@ -52,7 +52,7 @@ def resolve_steering_sha():
     """
     try:
         cp = subprocess.run(["git", "-C", REPO_ROOT, "rev-parse", "HEAD"],
-                            capture_output=True, text=True,
+                            capture_output=True, text=True, encoding="utf-8", errors="replace",
                             env=_git_noninteractive_env() if "_git_noninteractive_env" in globals() else None)
         if cp.returncode == 0 and cp.stdout.strip():
             return cp.stdout.strip()[:12]
@@ -215,7 +215,7 @@ def cmd_fleet_emit(args):
     path = fleet_shard_path(kdir, handle)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         return 0  # best-effort — never block the loop

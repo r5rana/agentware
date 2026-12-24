@@ -186,7 +186,7 @@ def _review_record_skip(worklog_path, reason=None, env=None, stream=None):
     line = ("> DECISION: %s\n> WAIVED: runtime skip — recorded for audit, not a "
             "promotable knowledge decision\n" % decision)
     try:
-        with open(worklog_path, "a", encoding="utf-8") as f:
+        with open(worklog_path, "a", encoding="utf-8", newline="\n") as f:
             f.write("\n" + line)
     except OSError as exc:
         stream.write(

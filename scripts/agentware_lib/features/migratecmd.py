@@ -170,7 +170,7 @@ def _kb_journal_migration(kdir, record):
     try:
         path = os.path.join(kdir, _KB_MIGRATION_JOURNAL_REL)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
     except OSError as exc:
         sys.stderr.write("agentware: migration journal write failed: %s\n" % exc)

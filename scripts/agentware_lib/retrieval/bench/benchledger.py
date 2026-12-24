@@ -78,7 +78,7 @@ def redact_ledger_gold_paths(ledger_path):
                 changed += 1
                 continue
         out.append(raw)  # unchanged row → keep original bytes (append-only intact)
-    with open(ledger_path, "w", encoding="utf-8") as f:
+    with open(ledger_path, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(out)
     return (total, changed)
 
@@ -109,7 +109,7 @@ def cmd_bench_redact(args):
     parent = os.path.dirname(scorecard)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    with open(scorecard, "w", encoding="utf-8") as f:
+    with open(scorecard, "w", encoding="utf-8", newline="\n") as f:
         f.write(_scorecard.render_scorecard(rows))
     print("bench redact: scrubbed %d/%d row gold_path(s) in %s; "
           "regenerated %s" % (changed, total, ledger, scorecard))

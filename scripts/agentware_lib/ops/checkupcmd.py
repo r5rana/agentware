@@ -267,7 +267,7 @@ def _checkup_status_line(kdir):
           "logs/checkup/checkup-latest.md (run `scripts/agentware checkup`).")
     try:
         os.makedirs(os.path.dirname(ackp), exist_ok=True)
-        with open(ackp, "w", encoding="utf-8") as f:
+        with open(ackp, "w", encoding="utf-8", newline="\n") as f:
             f.write(cur + "\n")
     except OSError:
         pass

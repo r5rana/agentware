@@ -101,7 +101,7 @@ def write_ripe_proposals_report(kdir):
                              % (r["slug"], r["proposal_count"], r["threshold"],
                                 ", ".join(r["refs"]) or "-"))
         lines.append("")
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines))
     except OSError:
         pass

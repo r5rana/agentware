@@ -191,7 +191,7 @@ def _scaffold_shared_dir(org_root):
         os.makedirs(os.path.join(sdir, sub) if sub else sdir, exist_ok=True)
     main = os.path.join(sdir, kblayout.MAIN_REL)
     if not os.path.exists(main):
-        with open(main, "w", encoding="utf-8") as f:
+        with open(main, "w", encoding="utf-8", newline="\n") as f:
             f.write(SHARED_MAIN_STUB)
     kblayout._ensure_kb_gitignore(sdir)
     if not os.path.exists(index.index_path(sdir)):

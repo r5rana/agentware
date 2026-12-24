@@ -86,7 +86,7 @@ def save_index(kdir, data, preserve_fingerprint=False):
     d = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(prefix=".index.", suffix=".tmp", dir=d)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.write("\n")
             f.flush()

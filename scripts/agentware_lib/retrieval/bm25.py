@@ -258,7 +258,7 @@ def write_bm25_cache(kdir, cache):
     os.makedirs(d, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".bm25.", suffix=".tmp", dir=d)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             json.dump(cache, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")
             f.flush()

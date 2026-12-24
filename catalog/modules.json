@@ -2480,6 +2480,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_text_is_utf8_and_lf.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/integration/test_transcript_miner_wiring.py"
     },
     {

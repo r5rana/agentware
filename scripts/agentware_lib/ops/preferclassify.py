@@ -341,7 +341,7 @@ def _drain_persist(kdir, qpath, recs, changed, body):
         try:
             apath = os.path.join(kdir, PREFER_QUEUE_ARCHIVE_REL)
             os.makedirs(os.path.dirname(apath), exist_ok=True)
-            with open(apath, "a", encoding="utf-8") as af:
+            with open(apath, "a", encoding="utf-8", newline="\n") as af:
                 af.write("\n".join(
                     json.dumps(r, ensure_ascii=False) for r in archived) + "\n")
         except OSError:
@@ -349,7 +349,7 @@ def _drain_persist(kdir, qpath, recs, changed, body):
     rpath = os.path.join(kdir, PREFER_CLASSIFY_REPORT_REL)
     try:
         os.makedirs(os.path.dirname(rpath), exist_ok=True)
-        with open(rpath, "w", encoding="utf-8") as rf:
+        with open(rpath, "w", encoding="utf-8", newline="\n") as rf:
             rf.write(body)
     except OSError:
         return None

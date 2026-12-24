@@ -98,7 +98,7 @@ def _review_subprocess_rc(cmd, cwd=None, timeout=None):
             cmd, cwd=cwd or REPO_ROOT,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True,
+            universal_newlines=True, encoding="utf-8", errors="replace",
             timeout=timeout or REVIEW_AGENT_TIMEOUT)
     except (subprocess.TimeoutExpired, OSError):
         return 1

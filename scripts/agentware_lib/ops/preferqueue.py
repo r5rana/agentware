@@ -429,7 +429,7 @@ def _prefer_queue_scan(kdir, sid, cwd, prompts_path=None):
                     ensure_ascii=False))
 
             if out_lines:
-                with open(qpath, "a", encoding="utf-8") as qf:
+                with open(qpath, "a", encoding="utf-8", newline="\n") as qf:
                     qf.write("\n".join(out_lines) + "\n")
             _atomic_write(cpath, json.dumps(
                 _queue_advance_cursor(cursors, sid, end), ensure_ascii=False))

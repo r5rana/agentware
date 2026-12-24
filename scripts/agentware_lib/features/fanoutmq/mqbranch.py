@@ -86,7 +86,7 @@ def _union_resolve_conflict(path):
             in_conflict = False
             continue
         out.append(ln)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(out)
     return True
 

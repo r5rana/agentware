@@ -59,7 +59,7 @@ def _set_config_value(key, value):
             out.append(line)
     if not replaced:
         out.append("%s=%s" % (key, value))
-    with open(home_config, "w", encoding="utf-8") as f:
+    with open(home_config, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
 
 
@@ -78,7 +78,7 @@ def _unset_config_value(key):
     out = [ln for ln in lines
            if ln.strip().startswith("#") or "=" not in ln
            or ln.partition("=")[0].strip() != key]
-    with open(home_config, "w", encoding="utf-8") as f:
+    with open(home_config, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + ("\n" if out else ""))
 
 

@@ -126,7 +126,7 @@ def _pkg_run_bounded(cmd, cwd, kdir, timeout):
     env.setdefault("AGENTWARE_NESTED_UNITTEST", "1")   # never recurse into the suite
     try:
         proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True,
+                                stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                                 start_new_session=True)
         with proc:
             try:
@@ -188,7 +188,7 @@ def _pkg_git_process_live(target):
     lock is still cleanable (the caller also gates on lock mtime age)."""
     try:
         cp = subprocess.run(["pgrep", "-fl", "git"], stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, text=True, timeout=5,
+                            stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", timeout=5,
                             check=False)
     except (OSError, subprocess.SubprocessError):
         return False
@@ -343,7 +343,7 @@ def _pkg_migrate_after_apply(target, kdir):
     try:
         cp = subprocess.run([cli, "migrate", "--apply", "--format", "json"],
                             cwd=target, env=env, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True,
+                            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
                             timeout=PKG_SMOKE_TIMEOUT)
     except subprocess.TimeoutExpired:
         return "error", {"detail": "migrate --apply timed out"}

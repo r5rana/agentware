@@ -60,7 +60,7 @@ def _append(path, data):
     """Best-effort append (logging is a VIEW, never a gate — never raises)."""
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as fh:
+        with open(path, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(data)
     except Exception:
         pass
@@ -79,7 +79,7 @@ def _resolve_log_dir(arg_log_dir):
             repo = os.path.dirname(os.path.dirname(here))
             kdir = subprocess.run(
                 [os.path.join(repo, "scripts", "aw-knowledge-dir")],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
             ).stdout.strip()
         except Exception:
             kdir = ""
@@ -217,4 +217,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    if os.name == "nt":  # pipes default to the ANSI code page there
+        for _stream in (sys.stdin, sys.stdout):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1:]))

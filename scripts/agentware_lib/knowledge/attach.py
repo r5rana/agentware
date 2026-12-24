@@ -103,7 +103,7 @@ def _attach_migrate_structure(path):
     for sub in index.KNOWLEDGE_SUBDIRS:
         roster = os.path.join(path, sub, "index.md")
         if not os.path.exists(roster):
-            with open(roster, "w", encoding="utf-8") as f:
+            with open(roster, "w", encoding="utf-8", newline="\n") as f:
                 f.write("# %s\n\n_Index of %s._\n" % (sub.capitalize(), sub))
     return created
 

@@ -47,7 +47,7 @@ def _git_capture(argv, env=None):
         proc = subprocess.run(
             ["git"] + argv, cwd=paths.REPO_ROOT,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True, env=env)
+            universal_newlines=True, encoding="utf-8", errors="replace", env=env)
     except OSError:
         return ""
     return proc.stdout.strip() if proc.returncode == 0 else ""
@@ -89,7 +89,7 @@ def _git(target, *args, **kwargs):
     try:
         return subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, errors="replace", check=False, **kwargs)
+            text=True, encoding="utf-8", errors="replace", check=False, **kwargs)
     except FileNotFoundError:
         return subprocess.CompletedProcess(cmd, 127, "", "git: command not found")
 
@@ -190,7 +190,7 @@ def _git_timed(target, *args, **kwargs):
         # kill the entire group (git + ssh + pack-objects) on timeout.
         proc = subprocess.Popen(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, start_new_session=True, **kwargs)
+            text=True, encoding="utf-8", errors="replace", start_new_session=True, **kwargs)
         with proc:
             try:
                 stdout, stderr = proc.communicate(timeout=timeout)
