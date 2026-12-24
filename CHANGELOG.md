@@ -92,6 +92,12 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **The test suite now runs on Windows.** Most failures were tests that assumed
+  Linux or macOS. They also uncovered backslash paths in three places: the periodic
+  checkup counted its own reports as new work, and the personal-data scan, the
+  shared-folder check and the skill lockfile named files differently per platform.
+  Some tests replaced the operator's own settings file; they no longer touch it.
+  `.gitattributes` keeps every checkout on LF line endings.
 - **Merge checks could not run on Windows.** `fanout merge-queue` and `graph run`
   gave their checks to `cmd.exe`, so every merge stopped there. They now run in
   Git's bash. The Codex log writer also ignored the configured knowledge folder.

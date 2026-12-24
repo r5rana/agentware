@@ -336,7 +336,7 @@ def _skill_install_snapshot(kdir, name, cache_dir, lock, force_conflict):
             "verdict": verdict,
             "authored_by": _skill_author(kdir, name),
             "vetted_at": utc_now_iso(),
-            "source_rel": os.path.join("skills", name),
+            "source_rel": "skills/%s" % name,
             "reason": ("REVIEW: unscannable/binary content" if verdict == "REVIEW" else None),
             # Per-entry install dir so reconcile/GC check the RIGHT cache even when
             # different skills were installed to different --harness-path targets (S3
@@ -488,7 +488,7 @@ def _skill_sync_reject(name, lock, cache_dir):
         conflict = True  # foreign dir/symlink -> never delete, surface (lexists)
     entry = lock.setdefault("skills", {}).get(name, {})
     entry.update({"status": "blocked", "reason": "operator-rejected",
-                  "source_rel": os.path.join("skills", name),
+                  "source_rel": "skills/%s" % name,
                   "vetted_at": utc_now_iso()})
     entry.setdefault("verdict", "BLOCK")
     lock["skills"][name] = entry

@@ -220,7 +220,7 @@ def _checkup_walk_plans(kdir, now):
     out = []
     for p in paths:
         d = os.path.dirname(p)
-        feat = os.path.relpath(d, work)
+        feat = os.path.relpath(d, work).replace(os.sep, "/")
         # NEVER examine checkup's OWN emitted workorders — they are checkup's
         # OUTPUT, not input. Counting them would (a) make plan-health draft/rotting
         # counts change every cycle (breaking the byte-stable report, INV-1) and

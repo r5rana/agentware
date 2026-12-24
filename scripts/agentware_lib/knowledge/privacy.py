@@ -129,7 +129,7 @@ def _package_files(root):
         ]
         for name in filenames:
             fpath = os.path.join(dirpath, name)
-            yield fpath, os.path.relpath(fpath, root)
+            yield fpath, os.path.relpath(fpath, root).replace(os.sep, "/")
 
 
 def _spellings(needle):
