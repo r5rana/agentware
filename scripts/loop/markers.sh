@@ -29,6 +29,31 @@ snapshot_task_states() {
     || true
 }
 
+# active_task_line — print the first open (⬜/🟡) task line in plan.md, or empty.
+# Uses grep -m1 -E (never grep -cE) so open_markers stays the sole `grep -cE` site.
+active_task_line() {
+  [[ -f "${DOCS_DIR:-}/plan.md" ]] || return 0
+  grep -m1 -E '^[[:space:]]*-[[:space:]]*(⬜|🟡)[[:space:]]*\*\*[0-9]' "$DOCS_DIR/plan.md" 2>/dev/null || true
+}
+
+# current_task_id — extract the numeric/phased task id from the first open task line.
+current_task_id() {
+  local line
+  line="$(active_task_line)"
+  [[ -n "$line" ]] || return 0
+  printf '%s\n' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]*(⬜|🟡)[[:space:]]*\*\*([0-9][0-9.]*)\*\*.*/\2/'
+}
+
+# current_task_model — extract optional `[model: <id>]` from the first open task line.
+current_task_model() {
+  local line
+  line="$(active_task_line)"
+  [[ -n "$line" ]] || return 0
+  if [[ "$line" =~ \[[[:space:]]*[Mm][Oo][Dd][Ee][Ll]:[[:space:]]*([a-zA-Z0-9._:/-]+)[[:space:]]*\] ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  fi
+}
+
 # Returns 0 if every '> LEARNED:' marker in the worklog is promoted (zero knowledge
 # loss), non-zero if unpromoted markers remain. This REUSES the deterministic
 # `worklog scan` gate — it does NOT reimplement detection. No-op PASS when the

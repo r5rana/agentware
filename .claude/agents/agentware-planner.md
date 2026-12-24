@@ -73,7 +73,10 @@ criteria; (4) show the user what already exists.
    `scripts/agentware plan add-task <feature> "<desc>" --verify "<cmd>"` (inserts
    before the trailing pair and renumbers 1..N). Fill in the `## Context` /
    `## Acceptance criteria` stubs and task bodies with your judgment. This writes
-   `<knowledge-dir>/work/<feature>/plan.md`.
+   `<knowledge-dir>/work/<feature>/plan.md`. Optional per-task model hint: prefix a
+   task description with `[model: <model-id>]` (e.g. `[model: haiku]` for simple
+   mechanical steps or `[model: opus]` for complex tasks); untagged tasks use the
+   loop's default `MAIN_MODEL`.
 7. **Self-check the plan format BEFORE handoff.** Run
    `scripts/agentware plan lint --path <knowledge-dir>/work/<feature>/plan.md --strict`
    and FIX any reported violation before handing off — this is the loop's own

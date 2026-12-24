@@ -16,6 +16,9 @@ if [[ "$DRY_RUN" == true ]]; then
   echo "Runtime (pre):   $PRE_CLI${PRE_MODEL:+ model=$PRE_MODEL}${PRE_LOCAL:+ local=$PRE_LOCAL}"
   echo "Runtime (main):  $MAIN_CLI${MAIN_MODEL:+ model=$MAIN_MODEL}${MAIN_LOCAL:+ local=$MAIN_LOCAL}"
   echo "Runtime (post):  $POST_CLI${POST_MODEL:+ model=$POST_MODEL}${POST_LOCAL:+ local=$POST_LOCAL}"
+  [[ -n "${FALLBACK_MODEL:-}" ]] && echo "Fallback model:  $FALLBACK_MODEL (escalate after $ESCALATE_AFTER stall(s))"
+  _dry_task_model="$(current_task_model)"
+  [[ -n "$_dry_task_model" ]] && echo "Next task model: $_dry_task_model (from plan.md)"
   echo "Knowledge dir:   ${KDIR:-<unconfigured>} (initialized: $INITIALIZED)"
   echo "Max iterations:  $MAX_ITERATIONS"
   echo "Skip pre:        $SKIP_PRE"
@@ -33,7 +36,9 @@ if [[ "$DRY_RUN" == true ]]; then
   fi
   echo "===== RESOLVED SPAWN ARGV (per-phase routing) ====="; echo
   [[ "$SKIP_PRE" != true ]] && show_spawn_argv "PRE" pre "$PRE_PROMPT"
+  ACTIVE_MAIN_MODEL="$_dry_task_model"
   show_spawn_argv "MAIN" main "$MAIN_PROMPT"
+  ACTIVE_MAIN_MODEL=""
   [[ "$SKIP_POST" != true ]] && show_spawn_argv "POST" post "$POST_PROMPT"
   echo "===== DRY RUN complete — no agent was spawned ====="
   exit 0
