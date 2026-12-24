@@ -207,7 +207,7 @@ class OrgScaffoldTest(OrgMigrateTestCase):
         os.environ["AGENTWARE_TEAM"] = ""
         summary = self.om.run_team_mode_scaffold(self.team_dir())
         self.assertTrue(summary["engaged"], summary["reason"])
-        self.assertEqual(summary["org_root"], self.org)
+        self.assertEqual(os.path.normpath(summary["org_root"]), self.org)
 
     def test_it_never_invents_a_team_nobody_asked_for(self):
         self.om.run_team_mode_scaffold(self.team_dir())

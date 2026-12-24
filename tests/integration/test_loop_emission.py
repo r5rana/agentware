@@ -135,7 +135,8 @@ class LoopEmissionTest(unittest.TestCase):
     def _env(self, **overrides):
         env = dict(os.environ)
         env.update({
-            "HOME": self.tmp_home,             # isolate config writes from real ~
+            # isolate config writes from real ~
+            "HOME": self.tmp_home, "USERPROFILE": self.tmp_home,
             "AGENTWARE_KNOWLEDGE_DIR": self.kdir,
             "AGENTWARE_CLI": "claude",         # use the token, not a path
             "AGENTWARE_KB_AUTOCOMMIT": "0",   # no git side effects in the test
@@ -413,7 +414,7 @@ def _clean_org_env(org_root):
     env["AGENTWARE_ORG_ROOT"] = org_root
     env["AGENTWARE_KNOWLEDGE_DIR"] = os.path.join(org_root, "teams", "core")
     env["AGENTWARE_CONFIG_HOME"] = os.path.join(org_root, "_config")
-    env["HOME"] = os.path.join(org_root, "_home")
+    env["HOME"] = env["USERPROFILE"] = os.path.join(org_root, "_home")
     return env
 
 
@@ -490,7 +491,7 @@ class OutcomeUnionPreHookTest(unittest.TestCase):
             fh.write("#!/usr/bin/env bash\n"
                      'for a in "$@"; do [[ "$a" == "--help" ]] && exit 0; done\n'
                      '[[ "$1" == "org" && "$2" == "lint" ]] || exit 2\n'
-                     'exec %s %s\n' % (sys.executable, runner))
+                     'exec "%s" "%s"\n' % (sys.executable, runner))
         os.chmod(stub, 0o755)
         env = _clean_org_env(self.org)
         env.pop("AGENTWARE_DISABLE_ORG_LINT", None)

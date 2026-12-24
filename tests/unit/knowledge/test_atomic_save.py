@@ -7,6 +7,8 @@ autocommit. The fix serializes to a temp file in the same directory, fsyncs, and
 os.replace()s onto index.json — atomic on a single filesystem. Stdlib only.
 """
 
+from tests._paths import HAS_MODE_BITS
+
 import ast
 import glob
 import inspect
@@ -156,6 +158,7 @@ class AtomicSaveTests(unittest.TestCase):
         self.assertEqual(self._load_while_refused(99, (0, 0)), (3, "raised"))
         self.assertEqual(self._load_while_refused(1, ()), (1, "raised"))
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_preserves_existing_file_mode(self):
         os.chmod(self.index, 0o600)
         data, _ = self.mod.load_index(self.kdir)

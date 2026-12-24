@@ -50,6 +50,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = TESTS_DIR
 REPO = os.path.dirname(HERE)
@@ -490,15 +491,8 @@ class CmdInitOrderTest(_InitCase):
     def test_the_home_path_is_expanded_and_the_path_normalised(self):
         home = os.path.join(self.root, "fakehome")
         os.makedirs(home)
-        old = os.environ.get("HOME")
-        os.environ["HOME"] = home
-        try:
+        with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
             rc, out, _err = self.run_init(kdir="~/kb", fmt="json")
-        finally:
-            if old is None:
-                os.environ.pop("HOME", None)
-            else:
-                os.environ["HOME"] = old
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(out)["knowledge_dir"],
                          os.path.join(home, "kb"))

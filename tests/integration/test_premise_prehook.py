@@ -148,7 +148,7 @@ class PremisePreHookLoopTest(unittest.TestCase):
         # Unset the kill-switch unless a test explicitly passes it in `extra`.
         env.pop("AGENTWARE_DISABLE_PREMISE_GATE", None)
         env.update({
-            "HOME": self.tmp_home,
+            "HOME": self.tmp_home, "USERPROFILE": self.tmp_home,
             "AGENTWARE_KNOWLEDGE_DIR": self.kdir,
             "AGENTWARE_CLI": "claude",
             "AGENTWARE_KB_AUTOCOMMIT": "0",

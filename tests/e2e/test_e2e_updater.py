@@ -290,7 +290,8 @@ class E2EUpdaterTests(unittest.TestCase):
     # (6)+(15) staleness pre-hook exits 0 offline; agentware.sh || true -----
     def test_15_staleness_offline_exit_0(self):
         cli = os.path.join(self.pkg, "scripts", "agentware")
-        env = dict(os.environ, AGENTWARE_KNOWLEDGE_DIR=self.kdir, HOME=self.home)
+        env = dict(os.environ, AGENTWARE_KNOWLEDGE_DIR=self.kdir,
+                   HOME=self.home, USERPROFILE=self.home)
         # Offline (no reachable remote change) still exits 0, never blocks.
         cp = subprocess.run([cli, "update", "--staleness-check"], env=env,
                             stdout=PIPE, stderr=PIPE, text=True)

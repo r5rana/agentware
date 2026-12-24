@@ -14,6 +14,8 @@ importer would otherwise look like a failure in the imported.
 Runner:  python3 -m unittest tests.unit.ops.test_premisecheck_corpus -v
 """
 
+from tests._paths import CAN_DENY_READ
+
 import json
 import os
 import shutil
@@ -92,7 +94,7 @@ class CorpusMetricFoldsTest(_KBCase):
         self.assertEqual(
             PC._corpus_metric_recurrence_keys(self._logs(self.kdir)), 0)
 
-    @unittest.skipIf(os.geteuid() == 0, "root bypasses permission bits")
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_source_is_none_and_not_zero(self):
         logp = self._seed_prompts(self.kdir, _prompt("s-a", 1, "x"))
         os.chmod(logp, 0)

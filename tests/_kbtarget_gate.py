@@ -336,7 +336,7 @@ def scan_hits(tree, needle):
         dirs[:] = sorted(d for d in dirs if d not in SCAN_SKIP_DIRS)
         for name in sorted(names):
             path = os.path.join(base, name)
-            rel = os.path.relpath(path, tree)
+            rel = os.path.relpath(path, tree).replace(os.sep, "/")
             if os.path.islink(path):
                 continue
             if needle in rel.lower():
@@ -390,7 +390,7 @@ def check_single_index_rel(tree):
                 continue
             for i, line in enumerate(lines, 1):
                 if line.startswith("INDEX_REL = "):
-                    sites.append("%s:%d" % (os.path.relpath(path, tree), i))
+                    sites.append("%s:%d" % (os.path.relpath(path, tree).replace(os.sep, "/"), i))
     if len(sites) != 1:
         return ["the derived index filename must be defined exactly once, "
                 "found %d: %s" % (len(sites), ", ".join(sites) or "none")]

@@ -6,6 +6,8 @@ synthetic agentware `author` field, since real skills never carry one. Identity 
 DISPLAY-ONLY and never consulted by any disposition branch.
 """
 
+from tests._paths import CAN_SYMLINK
+
 import os
 import subprocess
 import tempfile
@@ -78,6 +80,7 @@ class SkillVerdictTest(unittest.TestCase):
         v, findings = self.cli._skill_verdict(d)
         self.assertEqual(v, "BLOCK", findings)  # danger dominates over REVIEW
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlink_block(self):
         d = self._mk("symlinky")
         outside = os.path.join(self.tmp, "outside")

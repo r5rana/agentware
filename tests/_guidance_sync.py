@@ -96,7 +96,7 @@ def _surfaces(root):
                           ("steering/*.md", "steering")):
         for path in sorted(glob.glob(os.path.join(root, pattern),
                                      recursive=True)):
-            found.append((os.path.relpath(path, root), kind))
+            found.append((os.path.relpath(path, root).replace(os.sep, "/"), kind))
     for rel in ("AGENTS.md", "CLAUDE.md", "README.md"):
         if os.path.isfile(os.path.join(root, rel)):
             found.append((rel, "steering"))
@@ -105,7 +105,7 @@ def _surfaces(root):
             found.append((rel, "community"))
     for path in sorted(glob.glob(os.path.join(root, ".github/**/*.md"),
                                  recursive=True)):
-        found.append((os.path.relpath(path, root), "community"))
+        found.append((os.path.relpath(path, root).replace(os.sep, "/"), "community"))
     return found
 
 

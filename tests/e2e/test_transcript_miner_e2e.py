@@ -251,7 +251,7 @@ class ErrorRecoveryGoLiveE2E(unittest.TestCase):
         self.home = tempfile.mkdtemp(prefix="aw_home_golive_")
         self.addCleanup(shutil.rmtree, self.home, True)
         penv = mock.patch.dict(os.environ, {
-            "HOME": self.home, "AGENTWARE_KNOWLEDGE_DIR": self.kdir})
+            "HOME": self.home, "USERPROFILE": self.home, "AGENTWARE_KNOWLEDGE_DIR": self.kdir})
         penv.start()
         self.addCleanup(penv.stop)
         # HERMETICITY: CONFIG_PATHS is bound at IMPORT time to the operator's

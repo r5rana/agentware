@@ -56,8 +56,11 @@ inherited) and an explicit cwd, because ``abspath`` is relative to it.
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+
+from tests._paths import CAN_SYMLINK, link_or_copy_tree
 
 try:
     from tests._fixtures import REPO_ROOT
@@ -79,6 +82,15 @@ _LIB_DRIVER = (
 )
 
 
+def _native(path):
+    """The bash twin answers in Git Bash spelling (`C:/kb`, `/tmp/kb`) on
+    Windows; Python spells the same folder `C:\\kb`. Unchanged elsewhere."""
+    if os.name != "nt" or not path:
+        return path
+    return subprocess.run(["cygpath", "-w", "--", path], capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
 def _clean_env(**overrides):
     """A scrubbed environment: no inherited AGENTWARE_* key can leak a tier in."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("AGENTWARE_")}
@@ -93,6 +105,8 @@ def _clean_env(**overrides):
             env.pop(key, None)
         else:
             env[key] = val
+    if env.get("HOME"):  # Windows Python reads USERPROFILE instead
+        env["USERPROFILE"] = env["HOME"]
     return env
 
 
@@ -112,7 +126,7 @@ class ResolverCase(unittest.TestCase):
             fh.write("# marker\n")
         self.bash = os.path.join(self.repo, "scripts", "aw-knowledge-dir")
         shutil.copy2(BASH_RESOLVER, self.bash)
-        os.symlink(LIB_DIR, os.path.join(self.repo, "scripts", "agentware_lib"))
+        link_or_copy_tree(LIB_DIR, os.path.join(self.repo, "scripts", "agentware_lib"))
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -138,9 +152,9 @@ class ResolverCase(unittest.TestCase):
     # --- the two engines ------------------------------------------------------
     def run_bash(self, env, cwd=None):
         """(stdout, returncode) from the bash twin."""
-        proc = subprocess.run([self.bash], capture_output=True, text=True,
+        proc = subprocess.run(["bash", self.bash], capture_output=True, text=True,
                               env=env, cwd=cwd or self.cwd)
-        return proc.stdout.strip(), proc.returncode
+        return _native(proc.stdout.strip()), proc.returncode
 
     def run_lib(self, env, cwd=None):
         """What the Python authority resolves, as a string ('' for None)."""
@@ -221,6 +235,7 @@ class TestValueParsingParity(ResolverCase):
             os.path.join(os.path.realpath(self.cwd), "kb-rel"),
             msg="relative pointer")
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_relative_pointer_uses_the_physical_cwd(self):
         """`pwd -P`, not `$PWD`: a symlinked cwd must not fork the two engines.
 
@@ -373,11 +388,12 @@ class TestOrgCompositionParity(ResolverCase):
 
     def test_absolute_team_resets_the_join(self):
         """os.path.join resets on an absolute later component; bash must too."""
+        elsewhere = os.path.join(self.tmp, "elsewhere")
         self.assert_parity(
             _clean_env(HOME=self.home,
                        AGENTWARE_ORG_ROOT=os.path.join(self.tmp, "org"),
-                       AGENTWARE_TEAM="/elsewhere"),
-            "/elsewhere", msg="absolute team component")
+                       AGENTWARE_TEAM=elsewhere),
+            elsewhere, msg="absolute team component")
 
 
 class TestShippedCliParity(ResolverCase):
@@ -393,7 +409,7 @@ class TestShippedCliParity(ResolverCase):
     """
 
     def run_cli_resolver(self, env):
-        proc = subprocess.run([CLI, "config", "--knowledge-dir-only"],
+        proc = subprocess.run([sys.executable, CLI, "config", "--knowledge-dir-only"],
                               capture_output=True, text=True, env=env,
                               cwd=REPO_ROOT)
         return proc.stdout.strip()

@@ -112,11 +112,11 @@ class ChangeGateTests(unittest.TestCase):
             with open(idx, encoding="utf-8") as _f:
                 data = _f.read()
             os.utime(idx, (10 ** 9, 10 ** 9))   # bump mtime, same content
-            with open(idx, "w") as f:
+            with open(idx, "w", encoding="utf-8", newline="\n") as f:
                 f.write(data)
             self.assertEqual(fp1, self.mod._dream_change_fp(self.kdir),
                              "content-hash fp must ignore mtime")
-            with open(idx, "w") as f:
+            with open(idx, "w", encoding="utf-8", newline="\n") as f:
                 f.write(data + "\n// changed")
             self.assertNotEqual(fp1, self.mod._dream_change_fp(self.kdir))
 

@@ -39,7 +39,7 @@ Hermetic: scratch corpora in a tempdir with REPO_ROOT/STEERING_GLOB substituted
 and restored; stdlib unittest only.
 """
 
-from tests._paths import TESTS_DIR
+from tests._paths import CAN_DENY_READ, TESTS_DIR
 
 import os
 import shutil
@@ -233,6 +233,7 @@ class DsfScanTest(ScratchCorpusCase):
         self.assertIn("R-ZZ-02", ids)
         self.assertEqual(len(texts), 4)
 
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_file_is_a_violation_and_the_walk_continues(self):
         self.clean_corpus()
         locked = self.write("steering/locked.md", "- MUST x [R-ZZ-01]\n")

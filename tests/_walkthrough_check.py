@@ -217,7 +217,7 @@ def command_lines(body):
 
 
 def _module_path(dotted):
-    return os.path.join(*dotted.split(".")) + ".py"
+    return "/".join(dotted.split(".")) + ".py"
 
 
 def check_runnable(root, text, made):

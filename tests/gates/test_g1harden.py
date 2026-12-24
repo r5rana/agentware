@@ -27,6 +27,8 @@ AND method (pitfall g).
 Runner: python3 -m unittest tests.gates.test_g1harden -v
 """
 
+from tests._paths import CAN_SYMLINK
+
 import importlib.machinery
 import importlib.util
 import os
@@ -79,6 +81,7 @@ class G1HardenTest(unittest.TestCase):
         self.assertTrue(self.m._target_hits_kernel(variant),
                         "case-variant of REPO_ROOT must be refused (casefold)")
 
+    @unittest.skipIf(os.name == "nt", "normcase folds case on Windows")
     def test_g1harden_normcase_would_not_have_closed_the_case_class(self):
         # Documents WHY .casefold() is mandatory: on posix os.path.normcase is a
         # no-op, so a normcase-based compare would MISS the case variant. This is
@@ -90,6 +93,7 @@ class G1HardenTest(unittest.TestCase):
                          "casefold must fold the case so the guard fires")
 
     # --- g1: symlink + traversal + tilde (token-free) -----------------------
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_g1harden_symlink_into_package_refused(self):
         tmp = tempfile.mkdtemp(prefix="g1harden-link-")
         self.addCleanup(shutil.rmtree, tmp, True)

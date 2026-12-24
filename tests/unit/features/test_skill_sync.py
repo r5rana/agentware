@@ -6,6 +6,8 @@ All state lives in a tmp KB skills/ + tmp execution cache + a tmp lockfile
 No network, no real Opus.
 """
 
+from tests._paths import CAN_SYMLINK
+
 import json
 import os
 import shutil
@@ -120,6 +122,7 @@ class SkillSyncTest(unittest.TestCase):
         self.assertEqual(self._lock()["skills"]["bad"]["status"], "blocked")
         self.assertFalse(self._cache_exists("bad"))
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_block_symlink_never_installed(self):
         d = self._mk_kb_skill("linky")
         outside = os.path.join(self.root, "outside")
@@ -183,6 +186,7 @@ class SkillSyncTest(unittest.TestCase):
         self.assertFalse(self._cache_exists("helper"),
                          "a tampered owned cache copy must be REMOVED, not merely re-labelled")
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_installed_tamper_symlink_requarantined_and_removed(self):
         # R4-1: a symlink injected out-of-band makes the re-hash RAISE; that must
         # be treated as divergence -> drop + requarantine, not a silent skip.

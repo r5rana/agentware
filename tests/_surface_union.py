@@ -271,7 +271,7 @@ def union_header(local, donor, local_path, donor_path, nodes, li, di):
         "binding": True,
         "derived_from": [
             {"label": side["label"], "git_head": side.get("git_head"),
-             "fixture": os.path.relpath(p, os.path.dirname(HERE)),
+             "fixture": os.path.relpath(p, os.path.dirname(HERE)).replace(os.sep, "/"),
              "counts": side["counts"]}
             for side, p in ((local, local_path), (donor, donor_path))
         ],

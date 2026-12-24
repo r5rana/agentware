@@ -121,7 +121,7 @@ def capture(root, prune=DEFAULT_PRUNE):
         dirnames[:] = sorted(d for d in dirnames if d not in prune)
         for name in dirnames + sorted(n for n in filenames if n not in prune):
             path = os.path.join(dirpath, name)
-            out[os.path.relpath(path, root)] = node_record(path)
+            out[os.path.relpath(path, root).replace(os.sep, "/")] = node_record(path)
     return out
 
 

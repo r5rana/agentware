@@ -140,7 +140,8 @@ class LoopTransitionTest(unittest.TestCase):
         """
         env = dict(os.environ)
         env.update({
-            "HOME": self.tmp_home,             # isolate config writes from real ~
+            # isolate config writes from real ~
+            "HOME": self.tmp_home, "USERPROFILE": self.tmp_home,
             "AGENTWARE_KNOWLEDGE_DIR": self.kdir,
             "AGENTWARE_CLI": "claude",         # use the token, not the path
             "AGENTWARE_KB_AUTOCOMMIT": "0",

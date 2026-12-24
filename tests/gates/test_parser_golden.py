@@ -379,7 +379,7 @@ class HelpGoldenNonVacuity(unittest.TestCase):
             "AGENTWARE_ORG_ROOT": os.path.join(self.tmp, "org"),
             "AGENTWARE_TEAM": "zz-probe-team",
             "AGENTWARE_CONFIG_HOME": os.path.join(self.tmp, "cfg"),
-            "HOME": self.tmp,
+            "HOME": self.tmp, "USERPROFILE": self.tmp,
         }
         saved = {k: os.environ.get(k) for k in polluted}
         os.environ.update(polluted)

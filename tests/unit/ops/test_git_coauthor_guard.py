@@ -130,7 +130,7 @@ class GuardInstallTests(unittest.TestCase):
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_CONFIG_SYSTEM": os.devnull,
             "GIT_CONFIG_NOSYSTEM": "1",
-            "HOME": self.home,
+            "HOME": self.home, "USERPROFILE": self.home,
         })
         self._env.start()
         self.addCleanup(self._env.stop)

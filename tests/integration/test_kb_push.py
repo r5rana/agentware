@@ -297,7 +297,7 @@ class TestKbPushLoopGate(unittest.TestCase):
     def _hermetic_env(self, kb_dir, push=None, autocommit=None):
         """Build a subprocess env with patched HOME + flags."""
         env = dict(os.environ)
-        env["HOME"] = self.tmp_home
+        env["HOME"] = env["USERPROFILE"] = self.tmp_home
         env["AGENTWARE_KNOWLEDGE_DIR"] = kb_dir
         # Strip inherited vars for determinism.
         env.pop("AGENTWARE_KB_AUTOCOMMIT", None)

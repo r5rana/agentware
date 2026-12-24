@@ -65,6 +65,10 @@ import agentware_lib.core.config as config  # noqa: E402
 import agentware_lib.features.fanout as fanout  # noqa: E402
 import agentware_lib.ops.kbgit as kbgit  # noqa: E402
 
+#: Absolute on every platform: on Windows `/kb` has no drive.
+KB = os.path.abspath("/kb")
+PKG = os.path.abspath("/pkg")
+
 
 class _Args(object):
     def __init__(self, **kw):
@@ -230,7 +234,7 @@ class LanePathsTest(unittest.TestCase):
             os.environ["AGENTWARE_FANOUT_DIR"] = self._prev
 
     def test_every_path_is_derived_from_the_slug_alone(self):
-        lane = fanout._fanout_lane_paths("alpha", "/pkg", "/kb")
+        lane = fanout._fanout_lane_paths("alpha", PKG, KB)
         self.assertEqual(lane["feat_branch"], "feat/alpha")
         self.assertEqual(lane["kb_branch"], "kb/alpha")
         self.assertEqual(lane["worktree"],
@@ -241,12 +245,12 @@ class LanePathsTest(unittest.TestCase):
                          os.path.join(self.tmp, "env", "alpha.env"))
 
     def test_the_repos_are_carried_through_verbatim(self):
-        lane = fanout._fanout_lane_paths("alpha", "/pkg", "/kb")
-        self.assertEqual((lane["repo"], lane["kb_repo"]), ("/pkg", "/kb"))
+        lane = fanout._fanout_lane_paths("alpha", PKG, KB)
+        self.assertEqual((lane["repo"], lane["kb_repo"]), (PKG, KB))
 
     def test_two_lanes_never_share_a_worktree_root(self):
-        a = fanout._fanout_lane_paths("alpha", "/pkg", "/kb")
-        b = fanout._fanout_lane_paths("beta", "/pkg", "/kb")
+        a = fanout._fanout_lane_paths("alpha", PKG, KB)
+        b = fanout._fanout_lane_paths("beta", PKG, KB)
         self.assertNotEqual(a["worktree"], b["worktree"])
         self.assertNotEqual(a["kb_path"], b["kb_path"])
 
@@ -313,23 +317,23 @@ class SpinUpPreflightTest(ScratchStateTest):
             err, "no KB repo (pass --kb-repo or set AGENTWARE_KNOWLEDGE_DIR).")
 
     def test_a_package_repo_that_is_not_a_work_tree_is_named(self):
-        self.patch(kbgit, "git_is_work_tree", lambda p: p != "/pkg")
-        ctx, err = fanout._spin_up_preflight(_Args(repo="/pkg"))
+        self.patch(kbgit, "git_is_work_tree", lambda p: p != PKG)
+        ctx, err = fanout._spin_up_preflight(_Args(repo=PKG))
         self.assertIsNone(ctx)
-        self.assertEqual(err, "package repo is not a git work tree: /pkg")
+        self.assertEqual(err, "package repo is not a git work tree: " + PKG)
 
     def test_a_kb_repo_that_is_not_a_work_tree_is_named(self):
-        self.patch(kbgit, "git_is_work_tree", lambda p: p != "/kb")
-        ctx, err = fanout._spin_up_preflight(_Args(kb_repo="/kb"))
+        self.patch(kbgit, "git_is_work_tree", lambda p: p != KB)
+        ctx, err = fanout._spin_up_preflight(_Args(kb_repo=KB))
         self.assertIsNone(ctx)
-        self.assertEqual(err, "KB repo is not a git work tree: /kb")
+        self.assertEqual(err, "KB repo is not a git work tree: " + KB)
 
     def test_the_package_side_is_probed_before_the_kb_side(self):
         # Both sides fail; the message names the package, so the guard cannot
         # have been reordered to report whichever it happened to see first.
         self.patch(kbgit, "git_is_work_tree", lambda p: False)
         _ctx, err = fanout._spin_up_preflight(
-            _Args(repo="/pkg", kb_repo="/kb"))
+            _Args(repo=PKG, kb_repo=KB))
         self.assertTrue(err.startswith("package repo"), err)
 
     def test_the_error_carries_no_command_prefix(self):
@@ -392,7 +396,7 @@ class SpinUpCommandTest(ScratchStateTest):
         super(SpinUpCommandTest, self).setUp()
         self.seen = []
         self.patch(fanout, "_spin_up_preflight",
-                   lambda args: ({"repo": "/pkg", "kb_repo": "/kb",
+                   lambda args: ({"repo": PKG, "kb_repo": KB,
                                   "base": "HEAD", "kb_base": "HEAD"}, None))
         self._provision({})
 
@@ -472,7 +476,7 @@ class SpinUpCommandTest(ScratchStateTest):
 
     def test_the_preflight_bases_reach_the_provisioner(self):
         self.patch(fanout, "_spin_up_preflight",
-                   lambda args: ({"repo": "/pkg", "kb_repo": "/kb",
+                   lambda args: ({"repo": PKG, "kb_repo": KB,
                                   "base": "v1", "kb_base": "v2"}, None))
         _capture(fanout.cmd_fanout_spin_up, _Args(features=["alpha"]))
         self.assertEqual(self.seen, [("alpha", "v1", "v2", False)])

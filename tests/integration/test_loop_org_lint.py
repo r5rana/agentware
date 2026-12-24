@@ -115,7 +115,7 @@ class UnservedVerbTest(OrgLintHarness):
         dormant rather than wrong — which is the intended lifecycle, so it asserts
         the observation, not a permanent truth.
         """
-        p = subprocess.run(["scripts/agentware", "org", "lint", "--help"],
+        p = subprocess.run([sys.executable, "scripts/agentware", "org", "lint", "--help"],
                            cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if p.returncode == 0:
             self.skipTest("`org` is now served — the availability guard is dormant")
@@ -212,7 +212,7 @@ class CallSiteMutationTest(unittest.TestCase):
     def test_gate_lives_in_its_own_lib_not_the_hooks_lib(self):
         """The plan requires the re-injected wiring in NEW libs."""
         where = W.defined_in(W.loop_sources(REPO), "run_org_lint_gate")
-        self.assertEqual(where, [os.path.join("scripts", "loop", "orglint.sh")])
+        self.assertEqual(where, ["scripts/loop/orglint.sh"])
 
 
 if __name__ == "__main__":

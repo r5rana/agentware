@@ -124,7 +124,7 @@ MUTATING_GIT_ARGS = (("reset", "--hard"), ("pull",), ("merge",), ("rebase",))
 #: stopped being earned, which is the one shape that hides live code).
 SCAN_EXEMPT_DIRS = ("tests",)
 SCAN_EXEMPT_FILES = {
-    os.path.join("scripts", "agentware_legacy.py"):
+    "scripts/agentware_legacy.py":
         "RETIRED (feature 260712-scheduler-updater, Task 13)",
 }
 
@@ -183,7 +183,7 @@ def lib_sources(tree):
             try:
                 with open(path, "r", encoding="utf-8") as fh:
                     body = fh.read()
-                yield os.path.relpath(path, tree), ast.parse(body)
+                yield os.path.relpath(path, tree).replace(os.sep, "/"), ast.parse(body)
             except (OSError, UnicodeDecodeError, SyntaxError):
                 continue
 
@@ -242,7 +242,7 @@ def function_sources(tree):
                 mod = ast.parse(body)
             except (OSError, UnicodeDecodeError, SyntaxError):
                 continue
-            rel = os.path.relpath(path, tree)
+            rel = os.path.relpath(path, tree).replace(os.sep, "/")
             for node in ast.walk(mod):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     out.setdefault(node.name, (rel, ast.get_source_segment(
@@ -351,7 +351,7 @@ def _scannable(tree):
             continue
         for name in sorted(names):
             path = os.path.join(base, name)
-            rel = os.path.relpath(path, tree)
+            rel = os.path.relpath(path, tree).replace(os.sep, "/")
             if os.path.islink(path) or _exempt_by_identity(tree, rel):
                 continue
             yield rel, path
@@ -540,7 +540,7 @@ def _corpus_hard_reset_problems(tree):
                 continue
             if '"--hard"' in body or "'--hard'" in body:
                 problems.append("%s hard-resets a work tree"
-                                % os.path.relpath(path, tree))
+                                % os.path.relpath(path, tree).replace(os.sep, "/"))
     return problems
 
 

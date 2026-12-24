@@ -19,7 +19,7 @@ Stdlib `unittest` only. Never touches the real knowledge base, and never writes
 to the real staging directory -- every test stages into its own tempdir.
 """
 
-from tests._paths import TESTS_DIR
+from tests._paths import CAN_SYMLINK, HAS_MODE_BITS, TESTS_DIR
 
 import json
 import os
@@ -194,6 +194,7 @@ class StagingTest(TempTreeTest):
                           "webui/src/App.tsx"})
         self.assertEqual(sd.verify_no_loss(self.src, self.dst), [])
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_the_executable_bit_survives(self):
         self.build()
         self.run_stage()
@@ -201,6 +202,7 @@ class StagingTest(TempTreeTest):
                                                 "agentware")))
         self.assertFalse(sd.is_exec(os.path.join(self.dst, "AGENTS.md")))
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_a_mode_0644_copy_of_an_executable_reddens_the_loss_check(self):
         self.build()
         self.run_stage()
@@ -273,6 +275,7 @@ class StagingTest(TempTreeTest):
         self.run_stage()
         self.assertEqual(sd.build_manifest(self.dst), first)
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_a_symlink_is_carried_as_a_symlink(self):
         write(self.src, "real.md", "r\n")
         os.symlink("real.md", os.path.join(self.src, "alias.md"))
@@ -353,6 +356,7 @@ class ManifestTest(TempTreeTest):
         write(self.dst, "a.md", "b\n")
         self.assertNotEqual(sd.build_manifest(self.dst)["digest"], before)
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_the_digest_sees_the_executable_bit(self):
         before = sd.build_manifest(self.dst)["digest"]
         os.chmod(os.path.join(self.dst, "bin", "tool"), 0o644)

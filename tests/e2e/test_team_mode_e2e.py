@@ -82,7 +82,8 @@ class TeamModeE2E(unittest.TestCase):
                  "--tags", "x,y", "--content", "Shared body.",
                  "--author", "alice", "--source", "user"], kdir)
             self.assertEqual(code, 0, err)
-            with open(os.path.join(kdir, "learnings", "team-note.md")) as f:
+            with open(os.path.join(kdir, "learnings", "team-note.md"),
+                      encoding="utf-8") as f:
                 fm, _b = mod.split_frontmatter(f.read())
             self.assertEqual(fm["author"], "alice")
             self.assertEqual(fm["source"], "user")

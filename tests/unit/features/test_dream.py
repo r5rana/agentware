@@ -15,6 +15,9 @@ from tests.unit.features._dream_support import (  # noqa: F401
     build_synthetic_kb, json, load_cli, mock, os, run_cli, shutil,
     subprocess, tempfile, unittest)
 
+#: A live process that is not this one. PID 1 does not exist on Windows.
+OTHER_PID = os.getppid()
+
 
 class DreamSessionGateTests(unittest.TestCase):
     def setUp(self):
@@ -89,9 +92,9 @@ class DreamLockTests(unittest.TestCase):
         self.now = 1_000_000.0
 
     def test_acquire_then_foreign_live_lock_fails(self):
-        # PID 1 (init) is always alive and is not us => a fresh foreign lock blocks.
+        # Our parent is alive and is not us => a fresh foreign lock blocks.
         self.assertTrue(
-            self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=1))
+            self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=OTHER_PID))
         self.assertFalse(
             self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=424242))
 
@@ -103,13 +106,13 @@ class DreamLockTests(unittest.TestCase):
         # Even though a lock file exists, a different live pid reclaims it because
         # the recorded owner is dead.
         self.assertTrue(
-            self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=1))
+            self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=OTHER_PID))
 
     def test_reclaims_expired_mtime_lock(self):
-        self.assertTrue(self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=1))
+        self.assertTrue(self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=OTHER_PID))
         # Same live owner pid, but the timestamp is far in the past => stale => reclaim.
         later = self.now + self.mod.DREAM_LOCK_TTL_SEC + 60
-        self.assertTrue(self.mod.dream_acquire_lock(self.kdir, now=later, pid=1))
+        self.assertTrue(self.mod.dream_acquire_lock(self.kdir, now=later, pid=OTHER_PID))
 
     def test_release_only_when_owned(self):
         self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=4242)
@@ -129,7 +132,7 @@ class DreamLockTests(unittest.TestCase):
         # check-ignore matches the lock path (so step f never stages it).
         self.mod._ensure_kb_gitignore(self.kdir)
         subprocess.run(["git", "init", "-q"], cwd=self.kdir, check=True)
-        self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=1)
+        self.mod.dream_acquire_lock(self.kdir, now=self.now, pid=OTHER_PID)
         rel = os.path.relpath(self.mod._dream_lock_path(self.kdir), self.kdir)
         r = subprocess.run(["git", "check-ignore", rel], cwd=self.kdir,
                            capture_output=True, text=True)
@@ -248,7 +251,7 @@ class DreamCycleTests(unittest.TestCase, _GuardedEnv):
 
     def test_lock_held_skips_cycle(self):
         mod = load_cli()
-        self.assertTrue(mod.dream_acquire_lock(self.kdir, pid=1))
+        self.assertTrue(mod.dream_acquire_lock(self.kdir, pid=OTHER_PID))
         try:
             code, out, err = self._run(["--steps", "a", "--format", "json"])
             self.assertEqual(code, 0, err)
@@ -256,7 +259,7 @@ class DreamCycleTests(unittest.TestCase, _GuardedEnv):
             self.assertTrue(payload["skipped"])
             self.assertEqual(payload["skip_kind"], "lock")
         finally:
-            mod.dream_release_lock(self.kdir, pid=1)
+            mod.dream_release_lock(self.kdir, pid=OTHER_PID)
 
     def test_metrics_event_emitted_once(self):
         self._run(["--steps", "a", "--format", "json"])
@@ -310,7 +313,7 @@ class DreamCycleTests(unittest.TestCase, _GuardedEnv):
                 self.assertIn(p, after, "a learning file was deleted (destructive)")
         self.assertEqual(before[entry], after[entry])   # no merge/rewrite
         self.assertEqual(before[wl], after[wl])         # no auto-promotion
-        changed = sorted(os.path.relpath(p, self.kdir)
+        changed = sorted(os.path.relpath(p, self.kdir).replace(os.sep, "/")
                          for p in set(before) | set(after)
                          if before.get(p) != after.get(p))
         for rel in changed:

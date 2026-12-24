@@ -20,7 +20,7 @@ class DreamSchedulerTests(unittest.TestCase, _GuardedEnv):
         build_synthetic_kb(self.kdir)
         self.home = tempfile.mkdtemp(prefix="agentware-dream-home-")
         self.addCleanup(shutil.rmtree, self.home, True)
-        os.environ["HOME"] = self.home
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self.home
         os.environ["AGENTWARE_DREAM"] = "1"
         os.environ["AGENTWARE_DREAM_SCHEDULE"] = "03:30"
         # HOME_CONFIG/CONFIG_PATHS are frozen at import (expanduser at load time),

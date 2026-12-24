@@ -256,7 +256,8 @@ def probe(writer, ctx):
     rc, out, err = ctx.cli(writer.argv)
     after = capture(ctx.tree.org, prune=SNAPSHOT_PRUNE)
     delta = diff_manifests(before, after)
-    touched = sorted(set(delta["added"]) | set(delta["changed"]))
+    touched = sorted(p.replace(os.sep, "/") for p in
+                     set(delta["added"]) | set(delta["changed"]))
     return rc, out, err, touched
 
 

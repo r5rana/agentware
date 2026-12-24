@@ -111,7 +111,7 @@ def _hermetic_env(home, kdir, extra=None):
     for key in list(env):
         if key.startswith("AGENTWARE_"):
             del env[key]
-    env["HOME"] = home
+    env["HOME"] = env["USERPROFILE"] = home
     env["USERPROFILE"] = home
     env["AGENTWARE_KNOWLEDGE_DIR"] = kdir
     env["AGENTWARE_NESTED_UNITTEST"] = "1"

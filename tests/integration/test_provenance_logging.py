@@ -73,7 +73,8 @@ class RenderTranscriptTests(unittest.TestCase):
                 f.write(json.dumps(r) + "\n")
         out = subprocess.run(
             ["python3", os.path.join(HOOKS, "render-transcript.py"), p],
-            stdout=subprocess.PIPE, text=True).stdout
+            stdout=subprocess.PIPE, encoding="utf-8",
+            env=dict(os.environ, PYTHONUTF8="1")).stdout
         self.assertIn("🧑 USER", out)
         self.assertIn("🛠 TOOL RESULT", out)
         h = hashlib.sha1("real prompt".encode()).hexdigest()[:12]

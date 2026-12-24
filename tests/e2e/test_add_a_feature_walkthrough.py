@@ -70,7 +70,7 @@ class Runner(object):
     def env(self, home, kdir):
         environ = dict(os.environ)
         environ.update({
-            "HOME": home,
+            "HOME": home, "USERPROFILE": home,
             "AGENTWARE_KNOWLEDGE_DIR": kdir,
             # The suite must never re-spawn the suite through the CLI fixture.
             "AGENTWARE_NESTED_UNITTEST": "1",

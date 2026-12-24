@@ -10,6 +10,8 @@ on an offline >24h fixture) is proven e2e in Task 16.
 Runner: python3 -m unittest tests.unit.features.test_pkg_staleness -v
 """
 
+from tests._paths import CAN_SYMLINK
+
 import os
 import shutil
 import subprocess
@@ -98,6 +100,7 @@ class StalenessTestCase(unittest.TestCase):
         self.assertEqual(rc, 0)
         gt.assert_not_called()
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_tampered_sidecar_exit_0(self):
         # A symlinked sidecar makes _pkg_state_read raise -> prehook still exits 0.
         self.mod._pkg_secure_home()
