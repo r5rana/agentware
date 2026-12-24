@@ -28,6 +28,7 @@ except ImportError:  # discover -s tests puts tests/ on sys.path
 if os.path.join(REPO_ROOT, "scripts") not in sys.path:
     sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
 
+import agentware_lib.core.filelock as filelock  # noqa: E402
 import agentware_lib.knowledge.index.indexread as indexread  # noqa: E402
 import agentware_lib.knowledge.index.indexwrite as indexwrite  # noqa: E402
 
@@ -108,8 +109,8 @@ class AtomicSaveTests(unittest.TestCase):
 
         data, _ = self.mod.load_index(self.kdir)
         data["entries"][0]["summary"] = "after a blocked replace"
-        with mock.patch.object(indexwrite, "_REPLACE_WAITS", waits), \
-                mock.patch.object(indexwrite.time, "sleep"), \
+        with mock.patch.object(filelock, "BUSY_WAITS", waits), \
+                mock.patch.object(filelock.time, "sleep"), \
                 mock.patch.object(indexwrite.os, "replace", replace):
             try:
                 self.mod.save_index(self.kdir, data)
@@ -139,8 +140,8 @@ class AtomicSaveTests(unittest.TestCase):
                 raise PermissionError(13, "Permission denied")
             return real(path, *args, **kwargs)
 
-        with mock.patch.object(indexread, "_BUSY_WAITS", waits), \
-                mock.patch.object(indexread.time, "sleep"), \
+        with mock.patch.object(filelock, "BUSY_WAITS", waits), \
+                mock.patch.object(filelock.time, "sleep"), \
                 mock.patch.object(indexread, "open", refusing_open, create=True):
             try:
                 data, err = self.mod.load_index(self.kdir)

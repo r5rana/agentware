@@ -18,7 +18,7 @@ which calls write_bm25_cache (agentware_lib.knowledge.index, via the resident re
 Layer deps: retrieval -> retrieval (same layer: imports agentware_lib.retrieval.corpus
 as the module alias _corpus — _corpus.build_corpus/eval_corpus_fingerprint/tokenize —
 NOT by-name, so the global-resolve gate never walks a foreign function held in this
-module's __dict__) + stdlib hashlib/json/math/os/tempfile. Imports
+module's __dict__) + core.filelock + stdlib hashlib/json/math/os/tempfile. Imports
 nothing above retrieval; nothing in core/ or knowledge/ imports from here.
 Fan-in: 7 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
@@ -40,6 +40,7 @@ import math
 import os
 import tempfile
 
+import agentware_lib.core.filelock as filelock
 from agentware_lib.retrieval import corpus as _corpus
 
 
@@ -262,7 +263,7 @@ def write_bm25_cache(kdir, cache):
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        filelock.retry_busy(lambda: os.replace(tmp, path))
     except BaseException:
         # Never leave a .bm25.*.tmp behind on ANY exit path, including
         # KeyboardInterrupt — it would sit inside the knowledge dir.

@@ -23,7 +23,7 @@ edge. The `plan lint` leaf still dispatches to ops.planlint.cmd_plan_lint (via t
 _planlint alias). The plan-tainted derive_* reporting family (derive_plan_authoring etc.)
 + _plan_marker_status_counts stay RESIDENT until they move into agentware_lib.ops.derive.
 
-Layer deps: ops.planauthor.planedit -> core (config resolvers, dates._today,
+Layer deps: ops.planauthor.planedit -> core (config resolvers, dates._today, filelock,
 routing.resolve_user_handle) + a same-layer ops edge to ops.planlint -- all DOWNWARD or
 same-layer. Cross-module FUNCTIONS are reached by ATTRIBUTE through module aliases
 (config / dates / routing / _planlint) so the bytecode global-resolve gate never cascades
@@ -53,6 +53,7 @@ import sys
 
 import agentware_lib.core.config as config
 import agentware_lib.core.dates as dates
+import agentware_lib.core.filelock as filelock
 import agentware_lib.core.routing as routing
 import agentware_lib.ops.planlint as _planlint
 from agentware_lib.ops.planlint import _PLAN_TASK_LINE_RE
@@ -81,7 +82,7 @@ def _atomic_write(path, text):
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(text)
-        os.replace(tmp, path)
+        filelock.retry_busy(os.replace, tmp, path)
     except BaseException:
         try:
             os.remove(tmp)
@@ -132,7 +133,7 @@ def _load_plan_for_edit(kdir, feature):
     path = _plan_path(kdir, feature)
     if not os.path.isfile(path):
         return None, "no plan at %s (run `plan new %s` first)" % (path, feature)
-    with open(path, "r", encoding="utf-8") as f:
+    with filelock.retry_busy(open, path, "r", encoding="utf-8") as f:
         text = f.read()
     errors, _ = _planlint.lint_plan(text, strict=False)
     if errors:

@@ -92,6 +92,12 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **Teammates joining at once could drop each other.** `team create` and
+  `team register` updated the member list without a lock, on every platform, so
+  concurrent joins all reported success and some were lost.
+- **Saving a plan, link, skill record or search cache failed on Windows** if another
+  program had the file open at that moment. These saves now wait for it, as the
+  index already did.
 - **Four more locks did nothing on Windows.** The preference queue crashed there
   on every use, skill sync and updater state could lose concurrent updates, and
   the dream and updater lock could crash checking whether its holder was alive, or

@@ -2460,6 +2460,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_saves_under_contention.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/integration/test_skill_hook.py"
     },
     {
@@ -4640,24 +4645,34 @@
     },
     {
       "anchor_symbols": [
+        "BUSY_WAITS",
         "LOCK_EX",
         "LOCK_UN",
         "flock",
+        "retry_busy",
         "windows_flock"
       ],
       "depended_on_by": [
+        "agentware_lib.core.pkghome",
         "agentware_lib.core.pkgstate",
         "agentware_lib.features.dreamgate",
         "agentware_lib.features.skillsync",
         "agentware_lib.knowledge.index.indexlock",
-        "agentware_lib.ops.preferqueue"
+        "agentware_lib.knowledge.index.indexread",
+        "agentware_lib.knowledge.index.indexwrite",
+        "agentware_lib.knowledge.relatecmd",
+        "agentware_lib.ops.planauthor.planedit",
+        "agentware_lib.ops.planauthor.planstate",
+        "agentware_lib.ops.preferqueue",
+        "agentware_lib.ops.team",
+        "agentware_lib.retrieval.bm25"
       ],
       "dependency_direction": "core -> (nothing above)",
       "depends_on": [],
       "layer": "core",
       "name": "agentware_lib.core.filelock",
       "not_owns": "any lock's scope, path or reentrancy (the index lock lives in agentware_lib.knowledge.index.indexlock); POSIX locking, which stays on `fcntl`.",
-      "owns": "the `msvcrt`-backed stand-in for the slice of `fcntl` this package uses — LOCK_EX / LOCK_UN / flock() — and windows_flock(), which a caller's guarded `import fcntl` falls back to.",
+      "owns": "the `msvcrt`-backed stand-in for the slice of `fcntl` this package uses — LOCK_EX / LOCK_UN / flock() — and windows_flock(), which a caller's guarded `import fcntl` falls back to; and retry_busy(), for a file another process has open.",
       "path": "scripts/agentware_lib/core/filelock.py",
       "test_file": "tests/unit/core/test_filelock.py",
       "test_file_present": true,
@@ -5043,7 +5058,9 @@
         "agentware_lib.ops.releasepreflight"
       ],
       "dependency_direction": "core -> (nothing above)",
-      "depends_on": [],
+      "depends_on": [
+        "agentware_lib.core.filelock"
+      ],
       "layer": "core",
       "name": "agentware_lib.core.pkghome",
       "not_owns": "the publisher signing-key anchor built on top of it (key parsing, fingerprints, pin/list) -> agentware_lib.core.pkgtrust; the `trust` CLI -> agentware_lib.features.trustcmd; the update channel (task 41) and the release preflight (task 42), which consume this module rather than extend it.",
@@ -7763,7 +7780,6 @@
         "SKILLS_PROPOSED_DIR",
         "SYNC_CATEGORY_RULES",
         "SYNC_EXCLUDE_BASENAMES",
-        "_open_index",
         "_try_rebuild_missing_index",
         "decisions_dir",
         "entry_last_verified",
@@ -7781,6 +7797,7 @@
       ],
       "dependency_direction": "knowledge -> core",
       "depends_on": [
+        "agentware_lib.core.filelock",
         "agentware_lib.core.kblayout",
         "agentware_lib.knowledge.index.indexrebuild"
       ],
@@ -7890,6 +7907,7 @@
       "dependency_direction": "knowledge -> core",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.knowledge.index.indexread"
       ],
       "layer": "knowledge",
@@ -8000,6 +8018,7 @@
       "depended_on_by": [],
       "dependency_direction": "knowledge -> core",
       "depends_on": [
+        "agentware_lib.core.filelock",
         "agentware_lib.core.frontmatter"
       ],
       "layer": "knowledge",
@@ -9194,6 +9213,7 @@
       "dependency_direction": "ops -> core, knowledge, retrieval",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.core.routing",
         "agentware_lib.ops.planauthor.plannew",
         "agentware_lib.ops.planauthor.planstate",
@@ -9367,6 +9387,7 @@
       "dependency_direction": "ops -> core, knowledge, retrieval",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.core.routing",
         "agentware_lib.ops.planauthor.planedit",
         "agentware_lib.ops.planauthor.plansanitize",
@@ -10945,6 +10966,7 @@
     {
       "anchor_symbols": [
         "_registry_add_member",
+        "_registry_add_member_locked",
         "_scaffold_team_dir",
         "_team_caller_handle",
         "_team_join",
@@ -10963,6 +10985,7 @@
       "dependency_direction": "ops -> core, knowledge, retrieval",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.core.kblayout",
         "agentware_lib.core.orgkeys",
         "agentware_lib.core.routing"
@@ -11247,6 +11270,7 @@
       ],
       "dependency_direction": "retrieval -> core, knowledge",
       "depends_on": [
+        "agentware_lib.core.filelock",
         "agentware_lib.retrieval.corpus",
         "agentware_lib.retrieval.pinpolicy"
       ],

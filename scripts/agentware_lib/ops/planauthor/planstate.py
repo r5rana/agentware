@@ -79,6 +79,7 @@ import sys
 
 import agentware_lib.core.config as config
 import agentware_lib.core.dates as dates
+import agentware_lib.core.filelock as filelock
 import agentware_lib.core.routing as routing
 import agentware_lib.ops.planauthor.planedit as planedit
 import agentware_lib.ops.planauthor.plansanitize as plansanitize
@@ -269,7 +270,7 @@ def _load_plan_tolerant(kdir, feature):
     if not os.path.isfile(path):
         return None, "no plan at %s (run `plan new %s` first)" % (path, feature)
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with filelock.retry_busy(open, path, "r", encoding="utf-8") as f:
             return f.read(), None
     except OSError as exc:
         return None, "cannot read plan %s: %s" % (path, exc)

@@ -329,7 +329,7 @@ def _skill_install_snapshot(kdir, name, cache_dir, lock, force_conflict):
                 return False, verdict, ("CONFLICT: a skill dir already exists at %s "
                                         "that agentware did not install; remove it or "
                                         "re-run with --force-conflict" % dest)
-        os.replace(snap, dest)  # atomic move of the SAME vetted snapshot bytes
+        filelock.retry_busy(os.replace, snap, dest)  # atomic move of the SAME vetted snapshot bytes
         lock.setdefault("skills", {})[name] = {
             "tree_sha256": tree_hash,
             "status": "installed",

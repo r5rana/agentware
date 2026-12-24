@@ -1,12 +1,12 @@
-"""agentware_lib.core.filelock — whole-file advisory locking on Windows (layer: core).
+"""agentware_lib.core.filelock — Windows file locking and busy-file retries (layer: core).
 
 Owns: the `msvcrt`-backed stand-in for the slice of `fcntl` this package uses —
 LOCK_EX / LOCK_UN / flock() — and windows_flock(), which a caller's guarded
-`import fcntl` falls back to.
+`import fcntl` falls back to; and retry_busy(), for a file another process has open.
 Does NOT own: any lock's scope, path or reentrancy (the index lock lives in
 agentware_lib.knowledge.index.indexlock); POSIX locking, which stays on `fcntl`.
 Layer deps: core -> stdlib only (imports nothing from agentware_lib).
-Fan-in: 5 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
+Fan-in: 13 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
 Shaped like `fcntl` so a call site keeps one code path: only its import fallback
 changes, and POSIX runs the lines it always ran.
@@ -40,6 +40,23 @@ _POLL_SECONDS = 0.02
 #: What `msvcrt.locking` raises for "someone else holds it", and nothing else.
 _CONTENDED = (errno.EACCES, errno.EDEADLK, getattr(errno, "EDEADLOCK", errno.EDEADLK))
 
+#: Waits between attempts at a busy file, about 2 s in all. Windows refuses to
+#: replace a file while any process has it open, and to open it while it is being
+#: replaced; both pass in milliseconds. Many short waits, because a file under
+#: constant use is free only briefly. POSIX refuses neither, so a PermissionError
+#: there is real and is raised at once.
+BUSY_WAITS = (0.01,) * 150 if os.name == "nt" else ()
+
+
+def retry_busy(operation, *args, **kwargs):
+    """operation(*args, **kwargs), retried on Windows while the file is busy."""
+    for wait in BUSY_WAITS:
+        try:
+            return operation(*args, **kwargs)
+        except PermissionError:
+            time.sleep(wait)
+    return operation(*args, **kwargs)
+
 
 def flock(fd, operation):
     """Take (LOCK_EX, waiting for as long as it is held) or drop (LOCK_UN) the lock.
@@ -67,6 +84,8 @@ def windows_flock():
 
 
 _EXPORTS = [
+    "BUSY_WAITS",
+    "retry_busy",
     "LOCK_EX",
     "LOCK_UN",
     "flock",
