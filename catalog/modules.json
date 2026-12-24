@@ -2370,6 +2370,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_gates_run_in_bash.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/integration/test_kb_push.py"
     },
     {
@@ -4795,6 +4800,7 @@
         "_is_ancestor",
         "_kill_tree",
         "_pinned_ref",
+        "git_bash",
         "git_fetch",
         "git_has_upstream",
         "git_is_clean",

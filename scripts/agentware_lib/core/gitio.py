@@ -173,6 +173,26 @@ def _is_ancestor(repo, ancestor, descendant):
 DREAM_PULL_TIMEOUT = 300  # 5 min per pull step — prevents indefinite hangs
 
 
+def git_bash():
+    """Git for Windows' bash.exe, or None.
+
+    Found next to git itself: a bare `bash` on PATH may be the WSL launcher, which
+    runs in another system with other paths.
+    """
+    try:
+        exec_path = subprocess.run(["git", "--exec-path"], stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL).stdout
+    except OSError:
+        return None
+    folder = os.path.normpath(exec_path.decode("utf-8", "replace").strip())
+    while folder != os.path.dirname(folder):
+        bash = os.path.join(folder, "bin", "bash.exe")
+        if os.path.isfile(bash):
+            return bash
+        folder = os.path.dirname(folder)
+    return None
+
+
 def _kill_tree(proc):
     """Kill `proc` and every process it started (its own session, on POSIX)."""
     try:

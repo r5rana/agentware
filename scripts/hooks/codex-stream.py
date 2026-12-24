@@ -44,6 +44,7 @@ tool call and gets a live.jsonl/live.md record.
 import argparse
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -77,14 +78,17 @@ def _resolve_log_dir(arg_log_dir):
             import subprocess
             here = os.path.dirname(os.path.abspath(__file__))
             repo = os.path.dirname(os.path.dirname(here))
+            resolver = [os.path.join(repo, "scripts", "aw-knowledge-dir")]
+            if os.name == "nt":  # a script cannot be started by its #! line there
+                resolver.insert(0, shutil.which("bash") or "bash")
             kdir = subprocess.run(
-                [os.path.join(repo, "scripts", "aw-knowledge-dir")],
+                resolver,
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
             ).stdout.strip()
         except Exception:
             kdir = ""
     if kdir:
-        return os.path.join(kdir, "logs")
+        return os.path.join(os.path.normpath(kdir), "logs")
     here = os.path.dirname(os.path.abspath(__file__))
     repo = os.path.dirname(os.path.dirname(here))
     return os.path.join(repo, ".agentware-logs")
