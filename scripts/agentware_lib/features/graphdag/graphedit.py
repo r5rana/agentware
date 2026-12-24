@@ -64,10 +64,11 @@ from agentware_lib.ops.plangraph import (
     plan_checkpoint,
     plan_write_set,
 )
-from agentware_lib.ops.planauthor.planedit import _plan_path
+from agentware_lib.ops.planauthor.planedit import _plan_path, plan_writer
 from agentware_lib.ops.planpremises import _plan_is_self_extension
 
 
+@plan_writer
 def cmd_graph_new(args):
     kdir = require_knowledge_dir()
     if not kdir:
@@ -88,6 +89,7 @@ def cmd_graph_new(args):
     return _graph_commit(kdir, manifest, args, "new")
 
 
+@plan_writer
 def cmd_graph_add_node(args):
     kdir = require_knowledge_dir()
     if not kdir:
@@ -130,6 +132,7 @@ def cmd_graph_add_node(args):
     return _graph_commit(kdir, manifest, args, "add-node")
 
 
+@plan_writer
 def cmd_graph_rm_node(args):
     kdir = require_knowledge_dir()
     if not kdir:
@@ -155,6 +158,7 @@ def cmd_graph_rm_node(args):
     return _graph_commit(kdir, manifest, args, "rm-node")
 
 
+@plan_writer
 def cmd_graph_add_edge(args):
     kdir = require_knowledge_dir()
     if not kdir:
@@ -175,6 +179,7 @@ def cmd_graph_add_edge(args):
     return _graph_commit(kdir, manifest, args, "add-edge")
 
 
+@plan_writer
 def cmd_graph_rm_edge(args):
     kdir = require_knowledge_dir()
     if not kdir:

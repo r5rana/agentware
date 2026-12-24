@@ -2430,6 +2430,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_plan_writers_take_turns.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/integration/test_poisoned_index.py"
     },
     {
@@ -9204,6 +9209,7 @@
         "cmd_plan_add_task",
         "cmd_plan_set_status",
         "cmd_plan_target_dirs",
+        "plan_writer",
         "register_plan"
       ],
       "depended_on_by": [
@@ -9253,6 +9259,7 @@
     {
       "anchor_symbols": [
         "_KERNEL_CONFUSABLE_TT",
+        "_KERNEL_DRIVE_PATH_RE",
         "_KERNEL_HOME_RE",
         "_KERNEL_PATH_TOKENS",
         "_KERNEL_TOK_EDGE_RE",

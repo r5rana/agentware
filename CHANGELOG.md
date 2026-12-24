@@ -92,6 +92,9 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **Agents changing one plan at the same time.** On every platform, two agents
+  editing a plan or a plan graph at once could each drop the other's edit, and both
+  could be told they had claimed the same plan. These commands now take turns.
 - **Windows paths and processes.** `plan lint` rejected a target such as
   `C:\code\app`; a skill added from a checkout with Windows line endings was dropped
   by the next `index rebuild`, and its index path held backslashes; the check for

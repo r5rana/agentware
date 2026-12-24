@@ -393,6 +393,7 @@ def _setstate_apply(text, from_state, to_state, actor, claim_who, now_iso,
     return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
 
 
+@planedit.plan_writer
 def cmd_plan_set_state(args):
     """Transition a plan's lifecycle state through the legal-transition matrix.
 
@@ -462,6 +463,7 @@ def cmd_plan_set_state(args):
     return 0
 
 
+@planedit.plan_writer
 def cmd_plan_claim(args):
     """Loop/operator START-edge orchestrator (Context policy). Brings a plan to
     `running`, or REFUSES: draft -> (readiness gate) ready -> running; ready ->
