@@ -461,8 +461,10 @@ class TestHookCallSitesResolve(unittest.TestCase):
                               text=True, env=env, cwd=self.tmp)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         lines = proc.stdout.strip().splitlines()
-        self.assertEqual(lines[0], self.kb, "aw_knowledge_dir did not resolve")
-        self.assertEqual(lines[1], os.path.join(self.kb, "logs"))
+        # On Windows bash spells the same directory with `/` (no-op on POSIX).
+        kb = self.kb.replace(os.sep, "/")
+        self.assertEqual(lines[0], kb, "aw_knowledge_dir did not resolve")
+        self.assertEqual(lines[1], kb + "/logs")
 
     def test_hooks_sourcing_common_sh_are_unchanged_in_count(self):
         """The resolution stays defined ONCE, and every hook still reaches it."""

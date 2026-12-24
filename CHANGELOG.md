@@ -127,6 +127,11 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
   refused during a replace, and a save that still fails removes its entry file so
   it can be run again. Run
   `agentware index rebuild` to recover entries lost earlier.
+- **Hooks lost the knowledge base on Windows (Git Bash).** `init` stores a
+  `C:\...` path, which `scripts/aw-knowledge-dir` read as relative, so hooks
+  wrote to a stray `C:` folder in the working directory and never saw the
+  `.initialized` sentinel. Drive, UNC and `~\` paths now resolve to the same
+  directory as the Python resolver. POSIX resolution is unchanged.
 - **Three documented structural checkers could not fail.**
   `python3 tests/_ceiling_gate.py` and `python3 tests/_modularity_rules.py` had
   no `__main__` dispatch, so running either imported a module and exited 0;
