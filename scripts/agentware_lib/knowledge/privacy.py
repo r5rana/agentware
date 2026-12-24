@@ -132,6 +132,14 @@ def _package_files(root):
             yield fpath, os.path.relpath(fpath, root)
 
 
+def _spellings(needle):
+    """`needle`, plus the other ways a Windows path is written: with `/`, and with
+    each backslash doubled, as JSON stores it."""
+    if "\\" not in needle:
+        return [needle]
+    return [needle, needle.replace("\\", "\\\\"), needle.replace("\\", "/")]
+
+
 def scan_personal_data(root, needles):
     """Scan the package's files under `root` for any of the literal `needles`.
 
@@ -151,7 +159,7 @@ def scan_personal_data(root, needles):
             continue
         for i, line in enumerate(lines, 1):
             for n in needles:
-                if n in line:
+                if any(s in line for s in _spellings(n)):
                     hits.append(
                         "%s:%d leaks operator identity %r" % (rel, i, n))
     hits.sort()
@@ -188,8 +196,9 @@ def redact_operator_identity(text, needles):
         return text
     for needle in sorted((n for n in needles if n), key=len, reverse=True):
         placeholder = next(ph for token, ph in REDACTION_PLACEHOLDERS
-                           if token == "" or token in needle)
-        text = text.replace(needle, placeholder)
+                           if token in needle.replace("\\", "/"))
+        for spelling in _spellings(needle):
+            text = text.replace(spelling, placeholder)
     return text
 
 
@@ -202,5 +211,6 @@ _EXPORTS = [
     "operator_identity_strings",
     "redact_operator_identity",
     "_package_files",
+    "_spellings",
     "scan_personal_data",
 ]

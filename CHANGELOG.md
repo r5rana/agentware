@@ -92,6 +92,12 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **Windows paths and processes.** `plan lint` rejected a target such as
+  `C:\code\app`; a skill added from a checkout with Windows line endings was dropped
+  by the next `index rebuild`, and its index path held backslashes; the check for
+  personal data missed a Windows home folder inside JSON; a timed-out git command
+  crashed instead of being stopped; and the update smoke test and the review gate
+  chain could not start the CLI.
 - **Text went wrong on Windows.** `recall` and `query` crashed when a result held a
   symbol such as an arrow or a check mark, text piped into `learn --content -` was
   saved garbled if it was not plain English, session transcripts came out empty,

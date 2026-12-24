@@ -2490,6 +2490,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_windows_paths_and_processes.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/unit/__init__.py"
     },
     {
@@ -4778,6 +4783,7 @@
         "_git_timed",
         "_git_upstream_name",
         "_is_ancestor",
+        "_kill_tree",
         "_pinned_ref",
         "git_fetch",
         "git_has_upstream",
@@ -4947,7 +4953,8 @@
       "anchor_symbols": [
         "CLI_SELF",
         "REPO_ROOT",
-        "_find_repo_root"
+        "_find_repo_root",
+        "cli_argv"
       ],
       "depended_on_by": [
         "agentware_lib.core.config.configkeys",
@@ -7932,6 +7939,7 @@
         "_GENERIC_HANDLES",
         "_operator_email",
         "_package_files",
+        "_spellings",
         "operator_identity_strings",
         "redact_operator_identity",
         "scan_personal_data"
@@ -8049,6 +8057,7 @@
         "_skill_summary",
         "skill_entry_id",
         "skill_md_path",
+        "skill_md_to_lf",
         "skill_register_entry",
         "skill_unregister_entry"
       ],

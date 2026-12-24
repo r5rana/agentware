@@ -94,7 +94,7 @@ _KERNEL_PATH_TOKENS = (
 _PLAN_TARGET_SECTION_RE = re.compile(r"^##\s+Target\s+packages\s*$", re.IGNORECASE | re.MULTILINE)
 
 
-_PLAN_TARGET_PATH_RE = re.compile(r"^\s*-\s+(~[/\\]|/)\S")
+_PLAN_TARGET_PATH_RE = re.compile(r"^\s*-\s+(~[/\\]|/|[A-Za-z]:[/\\])\S")
 
 
 def plan_target_dirs(text):

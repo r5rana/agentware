@@ -25,6 +25,7 @@ in-progress work and is never touched.
 import os
 import subprocess
 
+import agentware_lib.core.gitio as gitio
 from agentware_lib.core.gitio import _git
 
 
@@ -54,10 +55,7 @@ def _git_timed(target, *args, **kwargs):
                 stdout, stderr = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
                 # Kill the entire process group, not just the leader
-                try:
-                    os.killpg(proc.pid, 9)  # SIGKILL to the group
-                except (OSError, ProcessLookupError):
-                    proc.kill()  # fallback: kill just the leader
+                gitio._kill_tree(proc)
                 proc.wait()
                 return subprocess.CompletedProcess(
                     cmd, 124, "", "timed out after %ds" % timeout)

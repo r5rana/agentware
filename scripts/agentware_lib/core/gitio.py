@@ -173,6 +173,20 @@ def _is_ancestor(repo, ancestor, descendant):
 DREAM_PULL_TIMEOUT = 300  # 5 min per pull step — prevents indefinite hangs
 
 
+def _kill_tree(proc):
+    """Kill `proc` and every process it started (its own session, on POSIX)."""
+    try:
+        if os.name == "nt":  # no os.killpg; taskkill walks the child tree
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.killpg(proc.pid, 9)  # SIGKILL to the group
+            return
+    except OSError:
+        pass
+    proc.kill()  # fallback: kill just the leader
+
+
 def _git_timed(target, *args, **kwargs):
     """Like _git but with a hard timeout (DREAM_PULL_TIMEOUT seconds).
 
@@ -196,10 +210,7 @@ def _git_timed(target, *args, **kwargs):
                 stdout, stderr = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
                 # Kill the entire process group, not just the leader
-                try:
-                    os.killpg(proc.pid, 9)  # SIGKILL to the group
-                except (OSError, ProcessLookupError):
-                    proc.kill()  # fallback: kill just the leader
+                _kill_tree(proc)
                 proc.wait()
                 return subprocess.CompletedProcess(
                     cmd, 124, "", "timed out after %ds" % timeout)
