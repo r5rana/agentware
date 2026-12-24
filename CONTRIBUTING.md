@@ -47,7 +47,7 @@ That single sentence is also the first rule you have to keep.
 You need Python 3 and git. There is nothing to install.
 
 ```bash
-git clone https://github.com/r5rana/agentware.git
+git clone https://github.com/memoryforai/memfor.git
 cd agentware
 scripts/agentware --help
 ```
@@ -197,14 +197,14 @@ change**: what its message means and how to clear it.
   characters and write it in the imperative.
 - **The body says why**, not what — the diff already says what.
 - **These two are a gate, not a style note.** `python3 tests/_commit_series.py`
-  reads the whole branch range and fails on a non-conventional or junk subject,
-  on a second author identity (in the author field, the *committer* field, or a
-  `Co-Authored-By:` / `Generated with` trailer), on a date outside the declared
-  window, and on a merge commit or a range that got shorter. Bounds live in
-  `tests/fixtures/commit-series.json`; the expected identity is *anchored* to
-  a published commit's author (the base ref's, or a declared non-merge commit
-  inside the base's history) and is never written down,
-  so a stray identity has to be removed from history rather than declared away.
+  reads your commits and fails on a non-conventional or junk subject, on a
+  `Co-Authored-By:` / `Generated with` trailer or somebody else's address in the
+  message, on a future date, and on an author or committer address that names a
+  machine (`you@laptop.local`) rather than a mailbox — set `git config
+  user.email` first. Commit as yourself: any author is welcome, and merge commits
+  are fine. The original single-author series is pinned in
+  `tests/fixtures/commit-series.json` and held to stricter rules (one identity,
+  linear, never shorter); it is finished, so nothing you add joins it.
 - **Open the PR against `main`** and fill in the template. Every checkbox in it
   names a check you can run locally in seconds; ticking one you did not run
   wastes a review round.

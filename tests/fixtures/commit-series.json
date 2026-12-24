@@ -2,8 +2,8 @@
   "schema": "agentware/commit-series@1",
   "range": {
     "base_ref": "aw-modularize-base",
-    "head_ref": "HEAD",
-    "why": "The base is a TAG, not the branch name `main`: a branch name moves and a gate keyed on one silently changes what it compares. `aw-modularize-base` is the upstream tip this series was carried onto, so `base..HEAD` is exactly the commits the series ADDS. `aw-pre-merge` stays the monolith the parity gates compare content against, and the window's branch point."
+    "head_ref": "991487e12d134821e4b4da14791bd8d068ef25ca",
+    "why": "The base is a TAG, not the branch name `main`: a branch name moves and a gate keyed on one silently changes what it compares. `aw-modularize-base` is the upstream tip this series was carried onto, so `base..HEAD` is exactly the commits the series ADDS. `aw-pre-merge` stays the monolith the parity gates compare content against, and the window's branch point. The head is a full SHA for the same reason: it is the last commit of the finished single-author series, already published on `main`. While it read `HEAD`, every contribution merged afterwards was audited as part of the series, so the gate could only be green while one person committed. Moving the pin back shrinks the count below its floor; moving it forward admits a merge commit."
   },
   "identity": {
     "anchor": "ref_author",
@@ -16,7 +16,7 @@
     "branch_point_ref": "aw-pre-merge"
   },
   "count": {
-    "min": 128,
+    "min": 147,
     "why": "A floor with NO ceiling. The series may grow -- tasks 83 onward still commit -- but a range that holds fewer commits than this has lost history to a squash, a reset or a dropped branch, which is the failure a count can actually detect. The plan's pre-execution estimate of 70-80 commits was superseded by the loop authoring one commit per closed task as the work happened."
   },
   "subject_exemptions": [
@@ -28,5 +28,15 @@
       "subject": "tests: capture the env-var and config-key parity fixture for both trees",
       "reason": "Pre-convention subject using the plural type `tests:` rather than `test:`; same trade-off as the task-26 row -- accurate summary, and the subject is the recorded history of that change."
     }
-  ]
+  ],
+  "contributions": {
+    "head_ref": "HEAD",
+    "why": "Commits after the pinned series, graded by `tests/_commit_contributions.py`: any author and two-parent merges are legal; publishable identities, dates, subjects and trailers are still enforced, and the series must remain in the branch's history.",
+    "subject_exemptions": [
+      {
+        "subject": "fix(tests) invoke scripts/agentware via python and isolate USERPROFILE",
+        "reason": "Merged in pull request 11 with the colon after the scope missing. It is published history on `main`, so correcting it would mean rewriting commits other clones already hold."
+      }
+    ]
+  }
 }

@@ -23,7 +23,9 @@ publish it:
   ``branch``       reachable from the ref under review. A plain
                    ``git push origin <branch>`` sends it. ZERO TOLERANCE for a
                    foreign identity -- no ledger row may ever declare one, and
-                   `schema_errors` refuses a fixture that tries.
+                   `schema_errors` refuses a fixture that tries. Commits merged
+                   AFTER the published series have their own authors and are
+                   graded by `_commit_contributions` instead.
   ``pushable``     reachable from some other ``refs/heads/*`` or ``refs/tags/*``.
                    ``git push --all`` / ``--tags`` sends it. Gated, and
                    declarable in the shrink-only residue ledger with an owner
@@ -320,6 +322,16 @@ def resolve_anchor(repo, base_ref=None):
     return (_fixture_base(),) + tuple(series_identity(repo, load_fixture()))
 
 
+def contributed_commits(repo, head_ref=None):
+    """Commits on the ref under review that landed after the published series."""
+    tip = (load_fixture().get("range") or {}).get("head_ref")
+    settled = reachable_from(repo, tip)
+    if not settled:
+        raise ValueError("series tip %r reaches no commit in %s" % (tip, repo))
+    head_ref = resolve_head_ref(repo, head_ref)
+    return (reachable_from(repo, head_ref) if head_ref else set()) - settled
+
+
 def check(repo=None, base_ref=None, head_ref=None, ledger_path=None):
     """The whole surface: census, identity verdict, ratchet reconciliation."""
     repo = repo or REPO
@@ -333,11 +345,15 @@ def check(repo=None, base_ref=None, head_ref=None, ledger_path=None):
     _, name, email = resolve_anchor(repo, explicit)
     declared = {row["sha"]: row for row in ledger.get("rows", [])}
     present = {row["sha"] for row in rows} | reachable_from(repo, base_ref)
-    findings, used = _identity_findings(rows, name, email, declared)
+    # An explicit base names no published series, so nothing is exempt there.
+    contributed = set() if explicit else contributed_commits(repo, head_ref)
+    findings, used = _identity_findings(
+        [r for r in rows if r["sha"] not in contributed], name, email, declared)
     inapplicable = sorted(sha for sha in declared
                           if sha not in used and sha not in present)
     findings.extend(_stale_findings(declared, used, set(inapplicable)))
     meta["identity_anchor"] = base_ref
+    meta["contributed"] = len(contributed)
     meta["declared"] = len(declared)
     meta["inapplicable"] = inapplicable
     return {"schema": SCHEMA, "ok": not findings, "schema_errors": [],

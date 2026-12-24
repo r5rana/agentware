@@ -13,6 +13,19 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **CI can be green with more than one contributor.** The history gates audited
+  every commit up to `HEAD` as part of the original single-author series, so any
+  merged pull request failed them. The series is now pinned at both ends and
+  keeps its rules; later commits are graded by a `contributions` arm that allows
+  other authors and merges and still refuses unpublishable addresses, attribution
+  trailers, bad dates and junk subjects.
+- **Commit dates are compared as instants**, not as text, so a commit authored
+  east of UTC and merged by the forge in UTC is not "committed before authored".
+- **The loop-index performance guard counts filesystem operations** instead of
+  timing them, which had made it fail at random on shared runners.
+
 ### Added
 
 - **A layered, stdlib-only package.** All domain code moved out of a single

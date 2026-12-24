@@ -223,22 +223,32 @@ class LoopPerfTestCase(unittest.TestCase):
             cli._reset_read_cache()
             return cli.derive_loop_health(kdir)
 
-        def best(fn, reps=3):
-            b = None
-            for _ in range(reps):
-                s = time.perf_counter()
-                fn()
-                e = time.perf_counter() - s
-                b = e if b is None else min(b, e)
-            return b
+        def fs_ops(fn):
+            ops = {"n": 0}
 
-        t_pf = best(per_feature)
-        t_ix = best(indexed)
-        # The single-pass index removes the 3×-per-feature session re-scan; on any
-        # non-trivial KB it is clearly faster. Conservative 1.5× to avoid CI flake.
-        self.assertLess(t_ix, t_pf / 1.5,
-                        "indexed=%.3fs not >=1.5x faster than per-feature=%.3fs"
-                        % (t_ix, t_pf))
+            def count(_frame, event, arg):
+                if event == "c_call" and arg.__name__ in (
+                        "open", "stat", "lstat", "listdir", "scandir"):
+                    ops["n"] += 1
+
+            previous = sys.getprofile()
+            sys.setprofile(count)
+            try:
+                fn()
+            finally:
+                sys.setprofile(previous)
+            return ops["n"]
+
+        # The single-pass index removes the 3×-per-feature session re-scan, so the
+        # filesystem WORK is counted rather than timed: two ~0.1s wall-clock
+        # samples on a shared runner measure the runner. The counts are identical
+        # on every run (~7× here), which affords a stricter bound than timing did.
+        ops_pf = fs_ops(per_feature)
+        ops_ix = fs_ops(indexed)
+        self.assertGreater(ops_ix, 0, "the probe counted nothing")
+        self.assertLess(ops_ix, ops_pf / 3,
+                        "indexed=%d filesystem ops, not >=3x fewer than "
+                        "per-feature=%d" % (ops_ix, ops_pf))
 
 
 class LoopPaginationTestCase(unittest.TestCase):

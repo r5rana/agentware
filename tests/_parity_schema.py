@@ -104,6 +104,7 @@ GREP_EXCLUDE_PATHS = (
     # removed literals BY DESIGN, so a grep-absent probe would otherwise find
     # its own subject quoted back at it.
     "tests/_parity_mutation_rows.py",
+    "tests/_parity_history_probes.py",
     "tests/_parity_mutations.py",
     "tests/_parity_sweep.py",
     "tests/gates/test_parity_sweep.py",

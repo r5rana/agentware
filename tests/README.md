@@ -124,8 +124,9 @@ and reads as coverage that is not happening.
 > only the full sweep can.
 >
 > **Do not spend `_parity_mutation_rows.py`'s remaining lines on comments.**
-> That file sits deliberately BELOW its 600-line `tests/**` cap by the exact
-> size of one curated row, because `tests/e2e/test_add_a_feature_walkthrough`
+> That file must stay BELOW its 600-line `tests/**` cap by at least the size of
+> one curated row (probes about git history live in `_parity_history_probes.py`
+> for that reason), because `tests/e2e/test_add_a_feature_walkthrough`
 > APPENDS a row to it in a scratch copy and then runs the ceiling gate there —
 > so a two-line comment added at 594 lines is green locally and reddens the
 > walkthrough at 602. Explanations for a row belong here or in the worklog; the

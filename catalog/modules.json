@@ -1555,6 +1555,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/_commit_contributions.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/_commit_series.py"
     },
     {
@@ -1726,6 +1731,11 @@
       "layer": "tests",
       "line_cap": 600,
       "path": "tests/_parity_gate_checks.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
+      "path": "tests/_parity_history_probes.py"
     },
     {
       "layer": "tests",
@@ -2026,6 +2036,11 @@
       "layer": "tests",
       "line_cap": 600,
       "path": "tests/gates/test_ci_workflow.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
+      "path": "tests/gates/test_commit_contributions.py"
     },
     {
       "layer": "tests",

@@ -489,9 +489,21 @@ class LiveRepositoryTest(unittest.TestCase):
         """
         name, email = _anchor()
         self.assertGreater(len(self.report["rows"]), 0)
-        branch_rows = [r for r in self.report["rows"]
-                       if r["reach"] == ps.BRANCH]
-        self.assertEqual(ps.foreign_rows(branch_rows, name, email), [])
+        contributed = ps.contributed_commits(REPO)
+        series_rows = [r for r in self.report["rows"]
+                       if r["reach"] == ps.BRANCH and r["sha"] not in contributed]
+        self.assertEqual(ps.foreign_rows(series_rows, name, email), [])
+
+    def test_every_exempted_commit_is_graded_by_the_contributions_arm(self):
+        """The exemption hands commits over; it may not drop any. What this gate
+        skips must be exactly the range the contributions arm reads."""
+        cs = _cs()
+        fx = cs.load_fixture()
+        graded = {c["sha"] for c in cs.read_series(
+            REPO, fx["range"]["head_ref"], fx["contributions"]["head_ref"])}
+        self.assertLessEqual(ps.contributed_commits(REPO), graded)
+        report = cs.run_checks(REPO, fx, (cs.CONTRIBUTIONS,))
+        self.assertEqual(report["findings"], [])
 
     def test_the_gate_is_green_through_its_committed_ledger(self):
         self.assertTrue(self.report["ok"], self.report["findings"])

@@ -398,6 +398,17 @@ CURATED_ROWS = MERGE_ROWS + [
          "may be declared again: test_a_declared_address_is_a_schema_error and "
          "test_a_declared_name_is_a_schema_error both go red, because writing "
          "both addresses down would once more be a legal way to buy silence"),
+    _row("mod:contributions-graded-after-the-series", "modularity",
+         "Commits merged AFTER the published single-author series are graded by "
+         "their own arm: any author and a two-parent forge merge are legal, "
+         "while an unpublishable machine address, an attribution trailer, a "
+         "future or inverted date, a junk subject and a rewritten series each "
+         "still redden. The series itself is pinned at both ends and keeps "
+         "every rule, so an open repository can be green with many authors",
+         LOCAL, 82, "tests.gates.test_commit_contributions",
+         "stop asking whether an address names a private machine: "
+         "test_a_machine_address_is_named_in_either_role goes red, because "
+         "`me@laptop.local` would once more be published unremarked"),
     _row("docs:guidance-surface-contract", "docs_templates",
          "The guidance-surface contract check over every persona, skill, doc "
          "and always-on steering file: a retired path may be named only inside "

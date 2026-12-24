@@ -54,9 +54,12 @@ _OVER_CAP_FUNCTION = (
     + "    return total\n")
 
 
+from _parity_history_probes import HISTORY_PROBES  # noqa: E402
+
 #: {row id: mutation spec}. Every entry is verified by the sweep; a row without
 #: one fails `python3 tests/_parity_sweep.py --check`.
 MUTATION_PROBES = {
+    **HISTORY_PROBES,
     # ------------------------------------------------------------- cli_surface
     "surface:scaffold": {
         "kind": "replace",
@@ -384,18 +387,6 @@ MUTATION_PROBES = {
         "find": "if __name__ == \"__main__\":\n    sys.exit(main())",
         "replace": "# the dispatch task 78 found missing, removed again\n"
     },
-    "mod:commit-series-single-identity": {
-        "kind": "replace",
-        "path": "tests/_commit_series.py",
-        "find": "        for role in (\"author\", \"committer\"):\n            if c[\"%s_name\" % role] != name:",
-        "replace": "        for role in (\"author\",):\n            if c[\"%s_name\" % role] != name:"
-    },
-    "mod:commit-series-identity-is-anchored-not-declared": {
-        "kind": "replace",
-        "path": "tests/_commit_series.py",
-        "find": "    for key in (\"name\", \"email\", \"emails\"):",
-        "replace": "    for key in ():"
-    },
     "mod:green-is-the-recorded-baseline": {
         "kind": "replace",
         "path": "tests/_suite_gate.py",
@@ -552,14 +543,6 @@ MUTATION_PROBES = {
                    "\"source\": \"builtin\", \"count\": 0} "
                    "for c in gate.CLASSES})\n"
                    "    del needles_path  # a private list, drifting from the scan\n"
-    },
-    "mod:object-store-authorship-census": {
-        "kind": "replace",
-        "path": "tests/_portability_store.py",
-        "find": "    out = _git(repo, \"cat-file\", \"--batch-all-objects\",",
-        "replace": "    out = _git(repo, \"rev-list\", \"--all\")\n"
-                   "    return sorted(_lines(out))\n"
-                   "    out = _git(repo, \"cat-file\", \"--batch-all-objects\","
     },
     "mod:mutation-sweep-runs-in-ci": {
         "kind": "replace",

@@ -34,7 +34,7 @@
     "curated_table": "tests/_parity_curated.py"
   },
   "counts": {
-    "rows": 574,
+    "rows": 575,
     "by_dimension": {
       "assets": 20,
       "cli_surface": 130,
@@ -44,20 +44,20 @@
       "evaluation_quality": 4,
       "kb_integrity": 13,
       "loop_orchestration": 7,
-      "modularity": 20,
+      "modularity": 21,
       "org_team": 7,
       "retrieval_policy": 7,
       "security_trust": 7,
       "test_corpus": 256
     },
     "by_status": {
-      "required": 565,
+      "required": 566,
       "excluded": 5,
       "superseded": 4
     },
     "by_verification": {
       "generated": 482,
-      "curated": 87,
+      "curated": 88,
       "absence_probe": 5
     },
     "donor_side_rows_by_dimension": {
@@ -3802,6 +3802,27 @@
           "path": "tests/_commit_series.py",
           "find": "        for role in (\"author\", \"committer\"):\n            if c[\"%s_name\" % role] != name:",
           "replace": "        for role in (\"author\",):\n            if c[\"%s_name\" % role] != name:"
+        }
+      }
+    },
+    {
+      "id": "mod:contributions-graded-after-the-series",
+      "dimension": "modularity",
+      "capability": "Commits merged AFTER the published single-author series are graded by their own arm: any author and a two-parent forge merge are legal, while an unpublishable machine address, an attribution trailer, a future or inverted date, a junk subject and a rewritten series each still redden. The series itself is pinned at both ends and keeps every rule, so an open repository can be green with many authors",
+      "sides": [
+        "local"
+      ],
+      "status": "required",
+      "verification": "curated",
+      "task": 82,
+      "evidence": {
+        "test": "tests.gates.test_commit_contributions",
+        "mutation": "stop asking whether an address names a private machine: test_a_machine_address_is_named_in_either_role goes red, because `me@laptop.local` would once more be published unremarked",
+        "probe": {
+          "kind": "replace",
+          "path": "tests/_commit_contributions.py",
+          "find": "    if PRIVATE_HOST_RE.search(address.rsplit(\"@\", 1)[1]):",
+          "replace": "    if False:"
         }
       }
     },

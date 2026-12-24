@@ -8,7 +8,9 @@ commit dated by a clock nobody trusts. `tests/_portability_gate.py` already
 scans the commit range for VENDOR TOKENS; nothing scanned the range for the
 shape of the series itself.
 
-Four arms, each answering a question a token scan cannot:
+The range is the PUBLISHED series, pinned at both ends. What lands after it is
+other people's work and is graded by the fifth arm, ``contributions``
+(`_commit_contributions.py`). The other four:
 
   1. ``identity``  one operator, one address -- for the author field, the
                    COMMITTER field (which is a different field, set from a
@@ -75,7 +77,8 @@ IDENTITY = "identity"
 WINDOW = "window"
 MESSAGE = "message"
 SHAPE = "shape"
-ARMS = (IDENTITY, WINDOW, MESSAGE, SHAPE)
+CONTRIBUTIONS = "contributions"
+ARMS = (IDENTITY, WINDOW, MESSAGE, SHAPE, CONTRIBUTIONS)
 
 #: The conventional-commit subject shape. A scope may name several subsystems
 #: (`feat(ingest,dream): ...`), which is why the comma is admitted.
@@ -206,6 +209,8 @@ def schema_errors(fx):
     errors.extend(_bounds_errors(fx))
     errors.extend(_reason_errors(fx.get("subject_exemptions") or [],
                                  "subject_exemptions"))
+    errors.extend(_reason_errors((fx.get("contributions") or {}).get(
+        "subject_exemptions") or [], "contributions.subject_exemptions"))
     return errors
 
 
@@ -336,17 +341,15 @@ def _day(iso):
     return (iso or "")[:10]
 
 
-def _utc_day(iso):
-    """The UTC calendar day of an ISO instant. The future bound compares an
-    INSTANT against the clock, so a commit made at 03:00+05:30 is not "dated
-    tomorrow" on a runner whose UTC day has not turned yet."""
+def _utc(iso):
+    """An ISO instant normalised to UTC. Bounds compare INSTANTS: a commit made
+    at 03:00+05:30 is not "dated tomorrow" on a runner whose UTC day has not
+    turned, nor "authored after" a merge the forge stamped in UTC."""
     try:
-        when = datetime.datetime.fromisoformat(iso)
-    except (TypeError, ValueError):
-        return _day(iso)
-    if when.tzinfo is None:
-        return _day(iso)
-    return when.astimezone(datetime.timezone.utc).date().isoformat()
+        when = datetime.datetime.fromisoformat((iso or "").replace("Z", "+00:00"))
+    except ValueError:
+        return iso or ""
+    return when.astimezone(datetime.timezone.utc).isoformat() if when.tzinfo else iso
 
 
 def _commit_window_findings(c, base_day, declared_first, today):
@@ -363,12 +366,12 @@ def _commit_window_findings(c, base_day, declared_first, today):
                 WINDOW, "before_declared_window", _short(c),
                 "%s date %s is before the declared first %s"
                 % (role, day, declared_first)))
-        if _utc_day(c["%s_date" % role]) > today:
+        if _day(_utc(c["%s_date" % role])) > today:
             found.append(finding(
                 WINDOW, "dated_in_the_future", _short(c),
                 "%s date %s is after today %s" % (role, day, today)))
     if c["committer_date"] and c["author_date"] \
-            and c["committer_date"] < c["author_date"]:
+            and _utc(c["committer_date"]) < _utc(c["author_date"]):
         found.append(finding(
             WINDOW, "committer_precedes_author", _short(c),
             "committed %s but authored %s" % (c["committer_date"], c["author_date"])))
@@ -497,6 +500,16 @@ def check_shape(series, fx, repo):
 # ---------------------------------------------------------------------------
 # driver
 # ---------------------------------------------------------------------------
+def _contributions(repo, fx, today):
+    if not fx.get("contributions"):
+        return []
+    try:  # function-local: the arm's module builds on this one
+        from tests import _commit_contributions as contributions
+    except ImportError:  # pragma: no cover - direct-script invocation
+        import _commit_contributions as contributions
+    return contributions.check(repo, fx, today=today)
+
+
 def run_checks(repo=None, fx=None, arms=ARMS, today=None):
     """Report dict: schema errors plus every arm's findings. Never raises on a
     finding; raises only when the range itself cannot be read."""
@@ -515,6 +528,8 @@ def run_checks(repo=None, fx=None, arms=ARMS, today=None):
         findings.extend(check_message(series, fx))
     if SHAPE in arms:
         findings.extend(check_shape(series, fx, repo))
+    if CONTRIBUTIONS in arms:
+        findings.extend(_contributions(repo, fx, today))
     return {"schema": SCHEMA, "repo": repo, "range": "%s..%s" % (base_ref, head_ref),
             "commits": len(series), "schema_errors": errors,
             "findings": findings, "arms": list(arms)}
