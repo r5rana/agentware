@@ -131,6 +131,16 @@ class CrossProcessTest(IndexLockTestCase):
                           "a concurrent process add was lost (no flock)")
 
 
+    def test_indexlock_has_a_cross_process_lock_on_this_host(self):
+        # The race above passes most runs even with no lock at all, so also pin
+        # that one is wired: `_fcntl is None` is the silent lost-update mode.
+        import agentware_lib.knowledge.index.indexlock as _indexlock
+        with CLI._index_lock(self.kdir):
+            st = CLI._lock_state(CLI._index_lock_path(self.kdir))
+            self.assertIsNotNone(_indexlock._fcntl)
+            self.assertIsNotNone(st["file"])
+
+
 class DegradeTest(IndexLockTestCase):
     def test_indexlock_degrades_without_fcntl(self):
         # Where fcntl is unavailable the RLock still serializes threads and the

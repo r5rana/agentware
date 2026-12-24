@@ -200,6 +200,11 @@
     {
       "layer": "lib",
       "line_cap": 600,
+      "path": "scripts/agentware_lib/core/filelock.py"
+    },
+    {
+      "layer": "lib",
+      "line_cap": 600,
       "path": "scripts/agentware_lib/core/frontmatter.py"
     },
     {
@@ -2500,6 +2505,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/unit/core/test_filelock.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/unit/core/test_frontmatter.py"
     },
     {
@@ -4625,6 +4635,27 @@
     },
     {
       "anchor_symbols": [
+        "LOCK_EX",
+        "LOCK_UN",
+        "flock",
+        "windows_flock"
+      ],
+      "depended_on_by": [
+        "agentware_lib.knowledge.index.indexlock"
+      ],
+      "dependency_direction": "core -> (nothing above)",
+      "depends_on": [],
+      "layer": "core",
+      "name": "agentware_lib.core.filelock",
+      "not_owns": "any lock's scope, path or reentrancy (the index lock lives in agentware_lib.knowledge.index.indexlock); POSIX locking, which stays on `fcntl`.",
+      "owns": "the `msvcrt`-backed stand-in for the slice of `fcntl` this package uses — LOCK_EX / LOCK_UN / flock() — and windows_flock(), which a caller's guarded `import fcntl` falls back to.",
+      "path": "scripts/agentware_lib/core/filelock.py",
+      "test_file": "tests/unit/core/test_filelock.py",
+      "test_file_present": true,
+      "verbs": []
+    },
+    {
+      "anchor_symbols": [
         "DEFAULT_ENTRY_SOURCE",
         "FRONTMATTER_FIELDS",
         "RELATION_TYPES",
@@ -5523,6 +5554,7 @@
     },
     {
       "anchor_symbols": [
+        "_discard",
         "_emit_curation_entry",
         "_finish_curation_write",
         "_refuse_existing_entry"
@@ -7694,12 +7726,13 @@
       ],
       "dependency_direction": "knowledge -> core",
       "depends_on": [
+        "agentware_lib.core.filelock",
         "agentware_lib.core.kblayout"
       ],
       "layer": "knowledge",
       "name": "agentware_lib.knowledge.index.indexlock",
-      "not_owns": "the atomic index writer (save_index) -> agentware_lib.knowledge.index.indexwrite; the READ primitives + the lockfile's relative name (KB_INDEX_LOCK_REL lives with the rest of the KB layout in agentware_lib.core.kblayout, which also gitignores it) -> indexread / core; the rebuild orchestrators that TAKE this lock -> indexrebuild.",
-      "owns": "the gitignored lockfile path helper (_index_lock_path) and the reentrant, thread-safe, cross-process critical section (_index_lock) that every mutating verb wraps around its whole `load_index -> mutate -> save_index`, plus the process-wide state it needs (_INDEX_LOCK_GUARD / _INDEX_LOCK_STATE) and the guarded `fcntl` import (_fcntl) that lets the whole thing degrade best-effort where flock is unavailable.",
+      "not_owns": "the Windows stand-in for flock -> agentware_lib.core.filelock; the atomic index writer (save_index) -> agentware_lib.knowledge.index.indexwrite; the READ primitives + the lockfile's relative name (KB_INDEX_LOCK_REL lives with the rest of the KB layout in agentware_lib.core.kblayout, which also gitignores it) -> indexread / core; the rebuild orchestrators that TAKE this lock -> indexrebuild.",
+      "owns": "the gitignored lockfile path helper (_index_lock_path) and the reentrant, thread-safe, cross-process critical section (_index_lock) that every mutating verb wraps around its whole `load_index -> mutate -> save_index`, plus the process-wide state it needs (_INDEX_LOCK_GUARD / _INDEX_LOCK_STATE) and the guarded `fcntl` import (_fcntl, on Windows the msvcrt stand-in) that lets the whole thing degrade best-effort where neither is available.",
       "path": "scripts/agentware_lib/knowledge/index/indexlock.py",
       "test_file": "tests/unit/knowledge/test_indexlock.py",
       "test_file_present": true,

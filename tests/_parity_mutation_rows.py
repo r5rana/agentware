@@ -215,7 +215,7 @@ MUTATION_PROBES = {
     "kb:atomic-durable-write": {
         "kind": "replace",
         "path": "scripts/agentware_lib/knowledge/index/indexwrite.py",
-        "find": "    fd, tmp = tempfile.mkstemp(prefix=\".index.\", suffix=\".tmp\", dir=d)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, indent=2, ensure_ascii=False)\n            f.write(\"\\n\")\n            f.flush()\n            os.fsync(f.fileno())\n        os.chmod(tmp, _replace_mode(path))\n        os.replace(tmp, path)\n    except BaseException:",
+        "find": "    fd, tmp = tempfile.mkstemp(prefix=\".index.\", suffix=\".tmp\", dir=d)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, indent=2, ensure_ascii=False)\n            f.write(\"\\n\")\n            f.flush()\n            os.fsync(f.fileno())\n        os.chmod(tmp, _replace_mode(path))\n        for wait in _REPLACE_WAITS:\n            try:\n                os.replace(tmp, path)\n                break\n            except PermissionError:\n                time.sleep(wait)\n        else:\n            os.replace(tmp, path)\n    except BaseException:",
         "replace": "    tmp = os.path.join(d, \".index.donor.unused\")\n    try:\n        with open(path, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, indent=2, ensure_ascii=False)\n            f.write(\"\\n\")\n    except BaseException:"
     },
     "kb:reentrant-index-lock": {

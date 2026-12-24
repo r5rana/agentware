@@ -214,6 +214,18 @@ class FinishCurationWriteTest(unittest.TestCase):
         self._finish()
         self.assertEqual([c for c in self.calls if c[0] == "save"], [])
 
+    def test_a_save_that_raises_removes_the_file_and_propagates(self):
+        """An unindexed file left behind refuses the operator's retry."""
+        self._add_returns({"id": "learn-a"}, None)
+
+        def _boom(kdir, data):
+            raise PermissionError("index.json is open elsewhere")
+
+        index.save_index = _boom
+        with self.assertRaises(PermissionError):
+            self._finish()
+        self.assertFalse(os.path.exists(self.abs))
+
     def test_a_rollback_whose_unlink_fails_still_returns_the_add_error(self):
         self._add_returns(None, "index refused")
         real_remove = os.remove

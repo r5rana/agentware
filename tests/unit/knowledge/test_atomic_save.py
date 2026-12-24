@@ -14,14 +14,21 @@ import json
 import os
 import shutil
 import stat
+import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
 try:
-    from tests._fixtures import load_cli, build_synthetic_kb
+    from tests._fixtures import REPO_ROOT, load_cli, build_synthetic_kb
 except ImportError:  # discover -s tests puts tests/ on sys.path
-    from _fixtures import load_cli, build_synthetic_kb
+    from _fixtures import REPO_ROOT, load_cli, build_synthetic_kb
+
+if os.path.join(REPO_ROOT, "scripts") not in sys.path:
+    sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
+
+import agentware_lib.knowledge.index.indexwrite as indexwrite  # noqa: E402
 
 
 class AtomicSaveTests(unittest.TestCase):
@@ -87,6 +94,39 @@ class AtomicSaveTests(unittest.TestCase):
                          "a failed save must not corrupt the live index.json")
         self.assertEqual(self._tmps(), [],
                          "a failed save must not leak a temp file")
+
+    def _save_with_blocked_replace(self, failures, waits):
+        """save_index while the first `failures` replaces are refused: attempts."""
+        real, attempts = os.replace, []
+
+        def replace(src, dst):
+            attempts.append(dst)
+            if len(attempts) <= failures:
+                raise PermissionError(13, "Access is denied")
+            real(src, dst)
+
+        data, _ = self.mod.load_index(self.kdir)
+        data["entries"][0]["summary"] = "after a blocked replace"
+        with mock.patch.object(indexwrite, "_REPLACE_WAITS", waits), \
+                mock.patch.object(indexwrite.time, "sleep"), \
+                mock.patch.object(indexwrite.os, "replace", replace):
+            try:
+                self.mod.save_index(self.kdir, data)
+            except PermissionError:
+                return len(attempts), "raised"
+        return len(attempts), "saved"
+
+    def test_a_briefly_blocked_replace_is_retried(self):
+        self.assertEqual(self._save_with_blocked_replace(2, (0, 0, 0)), (3, "saved"))
+        with open(self.index, encoding="utf-8") as f:
+            self.assertIn("after a blocked replace", f.read())
+
+    def test_a_replace_that_stays_blocked_raises_and_leaks_nothing(self):
+        self.assertEqual(self._save_with_blocked_replace(99, (0, 0)), (3, "raised"))
+        self.assertEqual(self._tmps(), [])
+
+    def test_posix_does_not_retry_a_refused_replace(self):
+        self.assertEqual(self._save_with_blocked_replace(1, ()), (1, "raised"))
 
     def test_preserves_existing_file_mode(self):
         os.chmod(self.index, 0o600)

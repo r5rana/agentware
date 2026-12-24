@@ -92,6 +92,12 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **Concurrent saves lost entries on Windows.** The index lock needed `fcntl`,
+  which Windows lacks, so two processes saving at once could each report success
+  while one entry never reached `index.json`. The lock now uses `msvcrt` there. A
+  replace refused because a reader has the index open is retried, and a save that
+  still fails removes its entry file so it can be run again. Run
+  `agentware index rebuild` to recover entries lost earlier.
 - **Three documented structural checkers could not fail.**
   `python3 tests/_ceiling_gate.py` and `python3 tests/_modularity_rules.py` had
   no `__main__` dispatch, so running either imported a module and exited 0;

@@ -27,9 +27,18 @@ import json
 import os
 import stat as _stat
 import tempfile
+import time
 
 import agentware_lib.core.dates as dates
 import agentware_lib.knowledge.index.indexread as indexread
+
+
+#: Waits between attempts to replace index.json, about 2 s in all. Windows refuses
+#: the replace while ANY process has the file open, and readers (recall, the
+#: dashboard, a virus scanner) take no lock. POSIX has no such refusal, so there a
+#: PermissionError is real and is raised at once.
+_REPLACE_WAITS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.4, 0.5) \
+    if os.name == "nt" else ()
 
 
 def _replace_mode(path):
@@ -91,7 +100,14 @@ def save_index(kdir, data, preserve_fingerprint=False):
             f.flush()
             os.fsync(f.fileno())
         os.chmod(tmp, _replace_mode(path))
-        os.replace(tmp, path)
+        for wait in _REPLACE_WAITS:
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                time.sleep(wait)
+        else:
+            os.replace(tmp, path)
     except BaseException:
         # Never leave a .index.*.tmp behind, on ANY exit path including
         # KeyboardInterrupt — the temp file lives in the knowledge dir and would
