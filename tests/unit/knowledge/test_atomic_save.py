@@ -28,6 +28,7 @@ except ImportError:  # discover -s tests puts tests/ on sys.path
 if os.path.join(REPO_ROOT, "scripts") not in sys.path:
     sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
 
+import agentware_lib.knowledge.index.indexread as indexread  # noqa: E402
 import agentware_lib.knowledge.index.indexwrite as indexwrite  # noqa: E402
 
 
@@ -127,6 +128,32 @@ class AtomicSaveTests(unittest.TestCase):
 
     def test_posix_does_not_retry_a_refused_replace(self):
         self.assertEqual(self._save_with_blocked_replace(1, ()), (1, "raised"))
+
+    def _load_while_refused(self, refusals, waits):
+        """load_index while the first `refusals` opens fail: (attempts, outcome)."""
+        real, attempts = open, []
+
+        def refusing_open(path, *args, **kwargs):
+            attempts.append(path)
+            if len(attempts) <= refusals:
+                raise PermissionError(13, "Permission denied")
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(indexread, "_BUSY_WAITS", waits), \
+                mock.patch.object(indexread.time, "sleep"), \
+                mock.patch.object(indexread, "open", refusing_open, create=True):
+            try:
+                data, err = self.mod.load_index(self.kdir)
+            except PermissionError:
+                return len(attempts), "raised"
+        return len(attempts), "loaded" if data and err is None else err
+
+    def test_a_read_during_a_replace_waits_instead_of_crashing(self):
+        self.assertEqual(self._load_while_refused(2, (0, 0, 0)), (3, "loaded"))
+
+    def test_a_read_that_stays_refused_raises(self):
+        self.assertEqual(self._load_while_refused(99, (0, 0)), (3, "raised"))
+        self.assertEqual(self._load_while_refused(1, ()), (1, "raised"))
 
     def test_preserves_existing_file_mode(self):
         os.chmod(self.index, 0o600)

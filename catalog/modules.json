@@ -7750,6 +7750,7 @@
         "SKILLS_PROPOSED_DIR",
         "SYNC_CATEGORY_RULES",
         "SYNC_EXCLUDE_BASENAMES",
+        "_open_index",
         "_try_rebuild_missing_index",
         "decisions_dir",
         "entry_last_verified",

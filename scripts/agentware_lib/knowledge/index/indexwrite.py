@@ -33,12 +33,9 @@ import agentware_lib.core.dates as dates
 import agentware_lib.knowledge.index.indexread as indexread
 
 
-#: Waits between attempts to replace index.json, about 2 s in all. Windows refuses
-#: the replace while ANY process has the file open, and readers (recall, the
-#: dashboard, a virus scanner) take no lock. POSIX has no such refusal, so there a
-#: PermissionError is real and is raised at once.
-_REPLACE_WAITS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.4, 0.5) \
-    if os.name == "nt" else ()
+#: Waits between attempts to replace index.json: readers (recall, the dashboard, a
+#: virus scanner) take no lock, and on Windows any of them blocks the replace.
+_REPLACE_WAITS = indexread._BUSY_WAITS
 
 
 def _replace_mode(path):
