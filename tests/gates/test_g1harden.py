@@ -184,6 +184,24 @@ class G1HardenTest(unittest.TestCase):
             self.m._text_hits_kernel_path("see " + outside),
             "a `..`-traversal resolving OUTSIDE the package must still emit")
 
+    def test_g1harden_text_backslash_paths_refused(self):
+        for text in ("scripts\\agentware", "edit .claude\\settings.json now",
+                     "foo\\AGENTS.md", "(scripts\\hooks)"):
+            with self.subTest(text=text):
+                self.assertTrue(self.m._text_hits_kernel_path(text))
+        for text in ("logs\\a.log", "..\\definitely-not-the-package-xyz\\n.md",
+                     "product-steering\\n.md", "C:\\other\\notes.md",
+                     "https://example.com/a", "12:30"):
+            with self.subTest(text=text):
+                self.assertFalse(self.m._text_hits_kernel_path(text))
+
+    @unittest.skipUnless(os.name == "nt", "a drive path is only absolute there")
+    def test_g1harden_text_drive_path_into_repo_refused(self):
+        docs = os.path.join(self.repo, "docs", "x.md")
+        for text in (docs, docs.replace("\\", "/"), "(%s)" % docs, "a," + docs):
+            with self.subTest(text=text):
+                self.assertTrue(self.m._text_hits_kernel_path(text))
+
     def test_g1harden_text_tokenizer_punctuation_robust(self):
         # Trailing sentence punctuation and wrapping brackets must not defeat the
         # segment match; leading '..' must be preserved (not stripped to '/…').

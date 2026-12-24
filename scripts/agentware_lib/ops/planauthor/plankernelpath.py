@@ -121,6 +121,9 @@ _KERNEL_TOK_EDGE_RE = re.compile(r"^[^0-9A-Za-z./~]+|[^0-9A-Za-z./~]+$")
 _KERNEL_HOME_RE = re.compile(r"~[^/]*/")   # a '~/…' or '~user/…' home-path prefix
 
 
+_KERNEL_DRIVE_PATH_RE = re.compile(r"(?<![0-9A-Za-z])[A-Za-z]:[/\\][^,;=|—–]*")
+
+
 def _strip_kernel_invisibles(s):
     """Remove zero-width / invisible / format / control / combining codepoints and
     NON-ASCII space separators (NBSP …) that hide a kernel basename inside a token
@@ -187,6 +190,7 @@ def _norm_kernel_token(raw_tok):
     t = _strip_kernel_invisibles(raw_tok)
     t = unicodedata.normalize("NFKC", t)
     t = t.translate(_KERNEL_CONFUSABLE_TT)
+    t = t.replace("\\", "/")              # a Windows path is a path too
     for _ in range(8):                      # fixpoint (bounded; each pass shrinks t)
         prev = t
         t = _KERNEL_TOK_EDGE_RE.sub("", t)
@@ -207,8 +211,10 @@ def _kernel_subtokens(raw_tok):
     `AGENTS.md=optional`, `AGENTS.md:CLAUDE.md`, `scripts/agentware:AGENTS.md`) — but
     NOT a plain hyphen, so a benign compound (`product-steering`) is NOT split into a
     kernel segment — then normalize each piece via `_norm_kernel_token`. Empty pieces
-    are dropped."""
-    for piece in re.split(r"[,;=:|—–]+", raw_tok):
+    are dropped. The ':' split also cuts the drive off a Windows path, so each
+    `C:\\...` is yielded whole as well."""
+    for piece in (re.split(r"[,;=:|—–]+", raw_tok)
+                  + _KERNEL_DRIVE_PATH_RE.findall(raw_tok)):
         tok = _norm_kernel_token(piece)
         if tok:
             yield tok
@@ -327,6 +333,7 @@ _EXPORTS = [
     "_KERNEL_PATH_TOKENS",
     "_KERNEL_TOK_EDGE_RE",
     "_KERNEL_HOME_RE",
+    "_KERNEL_DRIVE_PATH_RE",
     "_KERNEL_CONFUSABLE_TT",
     "_resolves_under_repo",
     "_strip_kernel_invisibles",
