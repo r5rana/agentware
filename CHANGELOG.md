@@ -92,6 +92,11 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Fixed
 
+- **Four more locks did nothing on Windows.** The preference queue crashed there
+  on every use, skill sync and updater state could lose concurrent updates, and
+  the dream and updater lock could crash checking whether its holder was alive, or
+  take a live holder for a dead one. All four now use the same Windows lock as the
+  index.
 - **Concurrent saves lost entries on Windows.** The index lock needed `fcntl`,
   which Windows lacks, so two processes saving at once could each report success
   while one entry never reached `index.json`. The lock now uses `msvcrt` there. A

@@ -6,7 +6,7 @@ LOCK_EX / LOCK_UN / flock() — and windows_flock(), which a caller's guarded
 Does NOT own: any lock's scope, path or reentrancy (the index lock lives in
 agentware_lib.knowledge.index.indexlock); POSIX locking, which stays on `fcntl`.
 Layer deps: core -> stdlib only (imports nothing from agentware_lib).
-Fan-in: 1 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
+Fan-in: 5 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
 Shaped like `fcntl` so a call site keeps one code path: only its import fallback
 changes, and POSIX runs the lines it always ran.

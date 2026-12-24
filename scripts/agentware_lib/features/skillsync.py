@@ -57,6 +57,7 @@ import shutil
 import sys
 import tempfile
 
+import agentware_lib.core.filelock as filelock
 from agentware_lib.core.config import require_knowledge_dir
 from agentware_lib.core.dates import utc_now_iso
 from agentware_lib.core.paths import REPO_ROOT
@@ -166,8 +167,8 @@ def _skill_sync_lock():
     fcntl_mod = None
     try:
         import fcntl as fcntl_mod  # noqa: F401
-    except Exception:  # noqa: BLE001 - non-posix: degrade to no lock
-        fcntl_mod = None
+    except Exception:  # noqa: BLE001 - Windows; None still degrades to no lock
+        fcntl_mod = filelock.windows_flock()
     f = None
     try:
         try:

@@ -2335,6 +2335,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_cross_process_locks.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/integration/test_dashboard.py"
     },
     {
@@ -4641,7 +4646,11 @@
         "windows_flock"
       ],
       "depended_on_by": [
-        "agentware_lib.knowledge.index.indexlock"
+        "agentware_lib.core.pkgstate",
+        "agentware_lib.features.dreamgate",
+        "agentware_lib.features.skillsync",
+        "agentware_lib.knowledge.index.indexlock",
+        "agentware_lib.ops.preferqueue"
       ],
       "dependency_direction": "core -> (nothing above)",
       "depends_on": [],
@@ -5072,6 +5081,7 @@
       "dependency_direction": "core -> (nothing above)",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.core.pkghome"
       ],
       "layer": "core",
@@ -5627,6 +5637,7 @@
         "_dream_lock_path",
         "_dream_pid_alive",
         "_dream_read_lock",
+        "_windows_pid_alive",
         "dream_acquire_lock",
         "dream_gate_reason",
         "dream_lock_is_stale",
@@ -5642,6 +5653,7 @@
       ],
       "dependency_direction": "features -> core, knowledge, ops, retrieval",
       "depends_on": [
+        "agentware_lib.core.filelock",
         "agentware_lib.core.kblayout"
       ],
       "layer": "features",
@@ -7398,6 +7410,7 @@
       "dependency_direction": "features -> core, knowledge, ops, retrieval",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.core.paths",
         "agentware_lib.features.skilllock",
         "agentware_lib.features.skills"
@@ -9931,6 +9944,7 @@
       "dependency_direction": "ops -> core, knowledge, retrieval",
       "depends_on": [
         "agentware_lib.core.dates",
+        "agentware_lib.core.filelock",
         "agentware_lib.core.projectcontext",
         "agentware_lib.ops.planauthor.planedit",
         "agentware_lib.ops.preferadmit",

@@ -22,7 +22,7 @@ Does NOT own: the filesystem primitives it asserts through -> core.pkghome; the
 signing-key anchor -> core.pkgtrust; tag resolution and verification ->
 core.pkgchannel; applying an update -> features.pkgapply; scheduling one ->
 features.pkgupdater.
-Layer deps: core -> core only (core.pkghome, core.dates) plus stdlib.
+Layer deps: core -> core only (core.pkghome, core.dates, core.filelock) plus stdlib.
 Fan-in: 3 at landing (see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
 The bodies are a PURE MOVE from the monolith -- byte-identical, comments and all.
@@ -34,12 +34,15 @@ import os
 import threading
 import time
 
-# POSIX advisory locking, absent on some platforms: the lock degrades to the
-# in-process guard rather than failing to import (the monolith's own contract).
+import agentware_lib.core.filelock as filelock
+
+# POSIX advisory locking, with a stand-in on Windows. Where neither exists the lock
+# degrades to the in-process guard rather than failing to import (the monolith's
+# own contract).
 try:
     import fcntl as _fcntl
 except ImportError:            # pragma: no cover - non-POSIX
-    _fcntl = None
+    _fcntl = filelock.windows_flock()
 
 from agentware_lib.core.dates import _now_iso
 from agentware_lib.core.pkghome import (

@@ -13,7 +13,7 @@ family, the KB-repoint family, and cmd_dream + register_dream -- still resident 
 entrypoint, arriving in later wave-6 seams at agentware_lib/features/dream.py
 (+ dreamsteps); the scheduler installer -> agentware_lib.features.dreamsched; the
 dream-health heartbeat -> agentware_lib.features.dream (see catalog/modules.json).
-Layer deps: features.dreamgate -> core (kblayout) only -- all DOWNWARD; nothing above (ops/cli) is imported.
+Layer deps: features.dreamgate -> core (kblayout, filelock) only -- all DOWNWARD; nothing above (ops/cli) is imported.
 Fan-in: 2 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 Determinism: the lock/gate are read-mostly over KB run-state (INV-2); `now`/`load`
 are injectable so tests are wall-clock-free; the lockfile lives under the already-
@@ -26,10 +26,12 @@ import os
 import threading
 import time
 
+import agentware_lib.core.filelock as filelock
+
 try:
     import fcntl as _fcntl
 except ImportError:  # pragma: no cover - non-POSIX
-    _fcntl = None
+    _fcntl = filelock.windows_flock()
 
 import agentware_lib.core.kblayout as kblayout
 from agentware_lib.core.kblayout import _ensure_kb_gitignore
@@ -100,10 +102,29 @@ def _dream_read_lock(path):
         return None
 
 
+def _windows_pid_alive(pid):
+    """_dream_pid_alive for Windows, where signal 0 is CTRL_C_EVENT, not a probe."""
+    import ctypes  # only Windows needs it
+    synchronize, access_denied, wait_timeout = 0x00100000, 5, 0x102
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel32.OpenProcess(synchronize, False, ctypes.c_ulong(pid))
+    if not handle:
+        return ctypes.get_last_error() == access_denied   # exists, not ours to open
+    handle = ctypes.c_void_p(handle)
+    try:
+        # A handle can outlive its process, so opening one is not proof of life.
+        return kernel32.WaitForSingleObject(handle, 0) == wait_timeout
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def _dream_pid_alive(pid):
     """True iff `pid` is a live process on this host (signal-0 probe, stdlib)."""
     if not isinstance(pid, int) or pid <= 0:
         return False
+    if os.name == "nt":
+        return _windows_pid_alive(pid)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -176,15 +197,15 @@ def _dream_atomic_steal_lock(path, pid):
 @contextlib.contextmanager
 def _dream_acquire_critsec(lock_path):
     """Serialize the WHOLE acquire-or-reclaim critical section of dream_acquire_lock
-    across PROCESSES (an fcntl.flock on a sibling `<lock>.acq` meta-file) AND threads
+    across PROCESSES (a file lock on a sibling `<lock>.acq` meta-file) AND threads
     (a per-path threading.Lock), so two reclaimers can never both steal-and-recreate a
     stale lock. A rename/remove reclaim is racy by PATH, not inode: without this the
     loser can steal the WINNER's freshly-created lock and both believe they hold the
     single-writer lock (audit B11 follow-up — the rename-steal alone does NOT close
     it). Distinct locks (dream vs updater) use distinct `.acq` files, so they never
-    contend. Best-effort: if fcntl is unavailable or the meta-file cannot be opened,
+    contend. Best-effort: if no file lock is available or the meta-file cannot be opened,
     the thread lock still serializes same-process callers and we NEVER crash (degrades
-    to the prior sub-µs residual window on non-POSIX/rare-FS)."""
+    to the prior sub-µs residual window on a rare FS)."""
     acq_path = lock_path + ".acq"
     with _DREAM_ACQ_GUARD:
         tl = _DREAM_ACQ_LOCKS.get(acq_path)
@@ -343,6 +364,7 @@ _EXPORTS = [
     "is_session_active",
     "_dream_lock_path",
     "_dream_read_lock",
+    "_windows_pid_alive",
     "_dream_pid_alive",
     "dream_lock_is_stale",
     "dream_acquire_lock",
