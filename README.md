@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/hero.png" alt="agentware — Self-Learning Agentic Loop with Reliable Deterministic Memory" width="100%">
+<img src="docs/assets/hero.png" alt="memfor — Deterministic, local memory for AI agents" width="100%">
 
-<br/>
+# Memory For AI
+
+**[memfor.ai](https://memfor.ai)**
 
 ![tests](https://img.shields.io/badge/tests-332%20passing-2dd4bf)
 ![LongMemEval-S Recall@5](https://img.shields.io/badge/LongMemEval--S%20Recall%405-91.4%25-4ade80)
@@ -15,6 +17,8 @@
 
 </div>
 
+> **agentware is now Memory For AI** (**memfor** for short). Same project, same history, new home: [memfor.ai](https://memfor.ai). The commands keep their original names for now, so you will still see `./agentware.sh`, `scripts/agentware` and `AGENTWARE_*` below.
+
 ---
 
 ## Reliable Agentic Loops with persistent memory
@@ -24,17 +28,17 @@ There are two kinds of tools today, and a gap between them:
 - **Memory layers** (mem0, Letta, Zep, cognee, agentmemory) *remember* — but they're passive libraries with **no loop**, most let an **LLM write the memory** (extraction/summarization) so what's stored is non-deterministic and can drift or hallucinate, and several lean on a **hosted service** you don't fully control.
 - **Agent harnesses** (OpenHands, OpenClaw, Cline, Aider, Goose) *drive* a loop — but their **memory is the weak link**: ephemeral context, or an **LLM deciding what to store**. OpenClaw's own research documents *"silent memory pollution"* where ordinary misinformation rewrites long-term memory ([arXiv 2603.23064](https://arxiv.org/abs/2603.23064)).
 
-**agentware is the seat between them:** a real execution loop **and** memory that's deterministic, non-hallucinated, benchmark-gated, and managed entirely by code — so every loop deterministically reuses verified knowledge, and the system **self-heals, self-improves, and self-extends** as it runs.
+**Memory For AI is the seat between them:** a real execution loop **and** memory that's deterministic, non-hallucinated, benchmark-gated, and managed entirely by code — so every loop deterministically reuses verified knowledge, and the system **self-heals, self-improves, and self-extends** as it runs.
 
-**And it's open-source and fully yours.** agentware is Apache-2.0; your knowledge base is plaintext markdown + JSON in a directory **you choose** — git-native, with a full audit trail of every prompt and transcript. Nothing personal is committed to this repo, nothing phones home, and there's no account or hosted service in the loop: the framework runs on **your own** agent runtime — **Claude Code or OpenAI Codex**, chosen at onboarding (overridable via `AGENTWARE_CLI`).
+**And it's open-source and fully yours.** memfor is Apache-2.0; your knowledge base is plaintext markdown + JSON in a directory **you choose** — git-native, with a full audit trail of every prompt and transcript. Nothing personal is committed to this repo, nothing phones home, and there's no account or hosted service in the loop: the framework runs on **your own** agent runtime — **Claude Code or OpenAI Codex**, chosen at onboarding (overridable via `AGENTWARE_CLI`).
 
 ---
 
-## Feature comparison: agentware vs most used autonomous agentic harnesses
+## Feature comparison: Memory For AI vs most used autonomous agentic harnesses
 
 The loop is table stakes; **trustworthy memory + self-betterment is not.** Every cell is sourced from each project's own docs, repos, and papers (verified 2026-06) — e.g. OpenClaw's memory-pollution finding is from its own [research paper](https://arxiv.org/abs/2603.23064).
 
-| Capability | **agentware** | OpenHands | OpenClaw | Cline | Aider | Goose | Hermes |
+| Capability | **memfor** | OpenHands | OpenClaw | Cline | Aider | Goose | Hermes |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 | Autonomous execution loop | ✅ | ✅ | ✅ | ✅ | ⚠️ partial | ✅ | ✅ |
 | Persistent cross-session memory (built-in) | ✅ | ⚠️ human-authored | ✅ | ❌ convention | ❌ per-session | ✅ | ✅ |
@@ -52,9 +56,9 @@ In addition, since this is a framework, it is compatible with EVERY single LLM m
 
 ---
 
-## Capability comparison: agentware vs industry-standard memory layers
+## Capability comparison: Memory For AI vs industry-standard memory layers
 
-| Axis | **agentware** | mem0 | Letta | Zep / Graphiti | agentmemory | cognee |
+| Axis | **memfor** | mem0 | Letta | Zep / Graphiti | agentmemory | cognee |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|
 | Has an execution loop (not just a library) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Deterministic retrieval | ✅ | ❌ | ❌ | ⚠️ | ✅ | ⚠️ |
@@ -68,15 +72,15 @@ In addition, since this is a framework, it is compatible with EVERY single LLM m
 | Knowledge graph / multi-hop | ⚠️ roadmap | ✅ | ❌ | ✅ | ✅ opt | ✅ |
 | Maturity / adoption (★, approx) | new | ≈59k | ≈23k | ≈28k | ≈24k | ≈22k |
 
-**Honest gaps:** agentware trails on **knowledge-graph multi-hop** and **adoption**. On **raw semantic recall**, a **local, rank-only** semantic mode (no LLM, no cloud) now ships as **opt-in Mode B** (see the measured A/B below) — but on the comparable public benchmark it's a wash at ~111× the latency, so the deterministic BM25 stdlib path stays the zero-install **default**.
+**Honest gaps:** memfor trails on **knowledge-graph multi-hop** and **adoption**. On **raw semantic recall**, a **local, rank-only** semantic mode (no LLM, no cloud) now ships as **opt-in Mode B** (see the measured A/B below) — but on the comparable public benchmark it's a wash at ~111× the latency, so the deterministic BM25 stdlib path stays the zero-install **default**.
 
 ---
 
 ## The numbers (own, verified, reproducible)
 
-agentware ships an append-only benchmark ledger — every number below traces to a committed row in `benchmarks/history.jsonl`, pinned to commit `42d58a0`.
+memfor ships an append-only benchmark ledger — every number below traces to a committed row in `benchmarks/history.jsonl`, pinned to commit `42d58a0`.
 
-| Benchmark | Metric | agentware (Mode A — pure stdlib BM25, zero deps) |
+| Benchmark | Metric | memfor (Mode A — pure stdlib BM25, zero deps) |
 |---|---|---|
 | **LongMemEval-S (cleaned)** — public | **Recall@5** | **0.9140** · nDCG@5 0.8831 · MRR 0.9104 (470 answerable; 30 abstention scored separately) |
 | Own 56-pair gold set | Recall@5 | 0.9554 (reliability 98.2) |
@@ -92,7 +96,7 @@ scripts/agentware eval --suite longmemeval --strategy bm25 --top-k 5 --as-of 202
 scripts/agentware bench scorecard     # regenerate the human-readable scorecard view
 ```
 
-> **Honest framing — read this.** ① 0.9554 is our **own 56-pair gold set**, not LongMemEval — not apples-to-apples. ② Recall@5 on LongMemEval-S is comparable **only** to systems measured on the same setup (agentmemory: 86.2% BM25-only / 95.2% hybrid; MemPalace 96.6% vector-only). The LongMemEval *paper's* numbers are on the larger `-M` variant with a dense embedder — **not** comparable, so we don't put them head-to-head. ③ Most memory layers headline **QA-accuracy**, a different metric — we compare on capabilities, not forced numbers. ④ agentware is **new**; the projects compared above are far more adopted.
+> **Honest framing — read this.** ① 0.9554 is our **own 56-pair gold set**, not LongMemEval — not apples-to-apples. ② Recall@5 on LongMemEval-S is comparable **only** to systems measured on the same setup (agentmemory: 86.2% BM25-only / 95.2% hybrid; MemPalace 96.6% vector-only). The LongMemEval *paper's* numbers are on the larger `-M` variant with a dense embedder — **not** comparable, so we don't put them head-to-head. ③ Most memory layers headline **QA-accuracy**, a different metric — we compare on capabilities, not forced numbers. ④ memfor is **new**; the projects compared above are far more adopted.
 
 ### Optional Mode B (local semantic) — measured A/B, with the honest verdict
 
@@ -107,15 +111,15 @@ Mode A (BM25) is the **default**. Mode B adds an optional local embedding model 
 
 ---
 
-## 🧠 Why the numbers are that good — agentware loops don't hallucinate
+## 🧠 Why the numbers are that good — memfor loops don't hallucinate
 
-> **No human — and no LLM — in agentware's memory layer.**
+> **No human — and no LLM — in memfor's memory layer.**
 
-The benchmark above isn't luck. Most "agent memory" is a growing blob of text an LLM dumps in and greps back out: unstructured, lossy, different on every run. **agentware's framework layer has neither a human nor an LLM in it** — deterministic **functions** write, index, and retrieve knowledge.
+The benchmark above isn't luck. Most "agent memory" is a growing blob of text an LLM dumps in and greps back out: unstructured, lossy, different on every run. **memfor's framework layer has neither a human nor an LLM in it** — deterministic **functions** write, index, and retrieve knowledge.
 
-Every entry is **organized at write-time** — typed, tagged, frontmatter'd, indexed — structured *for retrieval before it's ever needed*, not a rotten chunk searched after the fact. So the context each **agentware loop** receives is **minimal, relevant, and re-creatable**: the same inputs deterministically rebuild the *same* clean, token-efficient context every time.
+Every entry is **organized at write-time** — typed, tagged, frontmatter'd, indexed — structured *for retrieval before it's ever needed*, not a rotten chunk searched after the fact. So the context each **memfor loop** receives is **minimal, relevant, and re-creatable**: the same inputs deterministically rebuild the *same* clean, token-efficient context every time.
 
-That's why **agentware loops reason over organized, verified knowledge instead of a noisy haystack** — they don't drift, don't hallucinate, and produce the same high-quality result run after run. The **91.4%** above is the consequence of structured-at-write-time, deterministically-reconstructed context — no embeddings or LLM in the path required.
+That's why **memfor loops reason over organized, verified knowledge instead of a noisy haystack** — they don't drift, don't hallucinate, and produce the same high-quality result run after run. The **91.4%** above is the consequence of structured-at-write-time, deterministically-reconstructed context — no embeddings or LLM in the path required.
 
 The moat in one line:
 
@@ -127,7 +131,7 @@ The moat in one line:
 
 ```bash
 # 1. Clone wherever you want your instance to live
-git clone <this-repo> agentware && cd agentware
+git clone https://github.com/memoryforai/memfor.git && cd memfor
 
 # 2. Run your agent runtime inside the repository — onboarding auto-starts:
 #    it asks which runtime to use (Claude Code or OpenAI Codex), where to store your
@@ -152,7 +156,7 @@ Nothing personal is ever committed: the repo is **pure steering**, and your know
 - **Reliable memory**: `recall` (ranked BM25 retrieval), `eval` (benchmark suites), an append-only `history.jsonl` ledger + regenerated `SCORECARD.md`.
 - **Self-improvement**: worklog `> LEARNED:` markers are promoted into durable, ID'd steering rules — linted in CI.
 - **Self-healing**: every subtask is verified with *your* project's own build/test/health command; failures retry, not ship.
-- **Self-extension**: ship features into agentware the same way you ship them into any project (gated by a `!! WARNING !!` for package edits).
+- **Self-extension**: ship features into memfor the same way you ship them into any project (gated by a `!! WARNING !!` for package edits).
 - **(Experimental branched feat/HybridModels) Hybrid & local models**: route each loop phase (Pre/Main/Post) to its own runtime+model — keep planning + assessment on cloud Claude and run *execution* on a **local** model (`gpt-oss-20b` / `gemma-26b` via LM Studio + Codex `--oss`). No per-phase keys ⇒ byte-identical all-cloud; a no-progress circuit breaker, opt-in cloud fallback, and one-command revert keep it safe unattended. **[Benchmarked](#local-models): the framework lifts weaker executors most, and KB memory compounds model-independently.**. 
 - **Git-native & private**: plaintext markdown + JSON; team-sync over git; full audit trail (every prompt + session transcript) in *your* external dir.
 
@@ -171,7 +175,7 @@ Nothing personal is ever committed: the repo is **pure steering**, and your know
 
 The toolkit guarantees *how* knowledge is written; the agent decides *what*. Retrieval is byte-identical (no LLM/RNG/network/wall-clock in ranking), proven by guard tests: `test_recall_json_is_byte_identical_across_runs`, `test_cli_imports_are_stdlib_only`, `test_recall_leaves_entire_kb_tree_unchanged` (`tests/gates/test_invariants.py`).
 
-Full walkthrough: [docs/GUIDE.md](docs/GUIDE.md) · plan format: [docs/loop.md](docs/loop.md) · rationale: [docs/methodology.md](docs/methodology.md) · changing agentware itself: [docs/architecture.md](docs/architecture.md) · adding a feature step by step: [docs/add-a-feature.md](docs/add-a-feature.md).
+Full walkthrough: [docs/GUIDE.md](docs/GUIDE.md) · plan format: [docs/loop.md](docs/loop.md) · rationale: [docs/methodology.md](docs/methodology.md) · changing memfor itself: [docs/architecture.md](docs/architecture.md) · adding a feature step by step: [docs/add-a-feature.md](docs/add-a-feature.md).
 
 ---
 
@@ -179,7 +183,7 @@ Full walkthrough: [docs/GUIDE.md](docs/GUIDE.md) · plan format: [docs/loop.md](
 
 ## 🪶 Small & local models — same framework, weaker models, still ship (Experimental)
 
-You don't need a frontier model to get tasks done. agentware's loop — **plan → execute → verify → recall → self-heal** — is exactly the scaffold a *smaller* model needs to punch above its weight: it sharpens the plan before the weak model touches anything, verifies every subtask with your project's own test/health command (so a wrong edit retries instead of shipping), and injects only the relevant, deterministically-retrieved prior knowledge. **The weaker the executor, the more the framework lifts it** — and that's measured below, not asserted.
+You don't need a frontier model to get tasks done. memfor's loop — **plan → execute → verify → recall → self-heal** — is exactly the scaffold a *smaller* model needs to punch above its weight: it sharpens the plan before the weak model touches anything, verifies every subtask with your project's own test/health command (so a wrong edit retries instead of shipping), and injects only the relevant, deterministically-retrieved prior knowledge. **The weaker the executor, the more the framework lifts it** — and that's measured below, not asserted.
 
 ### Per-phase routing — the knob
 
@@ -262,9 +266,9 @@ The deterministic `recall` is the *single* varied factor — so the "never forge
 
 ## Roadmap
 
-agentware is honest about where it's *not yet* industry-standard:
+memfor is honest about where it's *not yet* industry-standard:
 
-- **🌙 Dream mode** *(next)* — idle-time background maintenance ("dreams"). **The fundamental:** in agentware the *interactive* path stays flat as the KB grows — retrieval is ranked + **token-budgeted**, so each loop injects a bounded, relevant slice no matter how large the KB gets. The **only** work that scales with size is *maintenance*: re-indexing, re-embedding, audit, dedup, PII-redaction, git-sync. Dream mode moves all of it **off the hot path** — a scheduled, idle-gated job that rebuilds the BM25/vector caches, runs the health + benchmark gates, promotes pending learnings, scrubs the ledger, dedups/compacts entries, syncs the KB to git, and leaves a "dream journal" for the morning. You wake to a fresh, compacted, backed-up KB and never feel the maintenance cost. *Phase 1 = deterministic ops (safe, unattended); Phase 2 = LLM-assisted curation behind a review queue.*
+- **🌙 Dream mode** *(next)* — idle-time background maintenance ("dreams"). **The fundamental:** in memfor the *interactive* path stays flat as the KB grows — retrieval is ranked + **token-budgeted**, so each loop injects a bounded, relevant slice no matter how large the KB gets. The **only** work that scales with size is *maintenance*: re-indexing, re-embedding, audit, dedup, PII-redaction, git-sync. Dream mode moves all of it **off the hot path** — a scheduled, idle-gated job that rebuilds the BM25/vector caches, runs the health + benchmark gates, promotes pending learnings, scrubs the ledger, dedups/compacts entries, syncs the KB to git, and leaves a "dream journal" for the morning. You wake to a fresh, compacted, backed-up KB and never feel the maintenance cost. *Phase 1 = deterministic ops (safe, unattended); Phase 2 = LLM-assisted curation behind a review queue.*
 - **Knowledge-graph / multi-hop** retrieval — deeper traversal over the shipped deterministic dependency graph.
 - **Broader runtime support** (native Windows; more agent CLIs beyond the shipped Claude Code + OpenAI Codex).
 
@@ -326,7 +330,7 @@ and its test file. The full contract lives in
 
 ## Contributing
 
-PRs and issues welcome. agentware governs *itself* the same way it governs your work — changes to its own steering/skills/loop go through a plan, a `!! WARNING !!` self-extension gate, and the `steering lint` + benchmark gates before they ship.
+PRs and issues welcome. memfor governs *itself* the same way it governs your work — changes to its own steering/skills/loop go through a plan, a `!! WARNING !!` self-extension gate, and the `steering lint` + benchmark gates before they ship.
 
 Start with **[`CONTRIBUTING.md`](CONTRIBUTING.md)**: where code goes in the layered package, the checks to run before you open a PR (the suite is four tier-scoped runs — see [`tests/README.md`](tests/README.md)), and the commit and PR conventions. Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md); release notes live in the [Changelog](CHANGELOG.md).
 
