@@ -63,6 +63,30 @@ class TextIsUtf8AndLfTest(unittest.TestCase):
         self.assertIn(TEXT, self._cli("recall", "summary"))
         self.assertIn(TEXT, self._cli("query", "--id", "learn-one"))
 
+    @unittest.skipUnless(shutil.which("bash"), "the loop needs bash")
+    def test_the_loop_finds_every_target_folder_of_a_plan(self):
+        """bash reads the list line by line: a CR would stay on all but the last."""
+        targets = [os.path.join(self.home, name) for name in ("one", "two", "three")]
+        for target in targets:
+            os.mkdir(target)
+        with open(os.path.join(self.home, "plan.md"), "w", encoding="utf-8") as f:
+            f.write("# Plan\n\n## Target packages\n\n%s\n"
+                    % "\n".join("- %s" % t for t in targets))
+        self.assertEqual(self._cli("plan", "target-dirs", "--path", f.name),
+                         "".join(t + "\n" for t in targets))
+        # Only the target gate is under test, so lint is stubbed to pass.
+        gate = ('cd "$1" || exit 9; log() { :; }; source scripts/loop/gates-plan.sh\n'
+                'real="$PWD/scripts/agentware"\n'
+                'scripts/agentware() { [ "$2" = lint ] || "$real" "$@"; }\n'
+                'DOCS_DIR="$2"; run_plan_gates')
+        proc = subprocess.run(
+            [shutil.which("bash"), "-c", gate, "gate", os.path.dirname(SCRIPTS),
+             self.home], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            env=dict(self.env, AGENTWARE_DISABLE_PREMISE_GATE="1"))
+        out = proc.stdout.decode("utf-8", "replace")
+        self.assertNotIn("existence gate FAILED", out)
+        self.assertEqual(proc.returncode, 0, out)
+
     def test_an_entry_the_toolkit_wrote_can_be_linked(self):
         self._learn("one")
         self._learn("two")

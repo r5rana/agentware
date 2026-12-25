@@ -101,6 +101,9 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 - **Merge checks could not run on Windows.** `fanout merge-queue` and `graph run`
   gave their checks to `cmd.exe`, so every merge stopped there. They now run in
   Git's bash. The Codex log writer also ignored the configured knowledge folder.
+- **The loop refused a plan with two or more target folders on Windows.** It read
+  the list the CLI prints with Windows line endings, and reported folders that
+  exist as missing. The CLI now ends every line it prints with a bare LF.
 - **Agents changing one plan at the same time.** On every platform, two agents
   editing a plan or a plan graph at once could each drop the other's edit, and both
   could be told they had claimed the same plan. These commands now take turns.
