@@ -21,6 +21,9 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
   keeps its rules; later commits are graded by a `contributions` arm that allows
   other authors and merges and still refuses unpublishable addresses, attribution
   trailers, bad dates and junk subjects.
+- **The object-store gate accepts unmerged topic branches.** A local branch built
+  on the whole published series may have any author with a publishable address;
+  a branch holding older or superseded history is still refused.
 - **Commit dates are compared as instants**, not as text, so a commit authored
   east of UTC and merged by the forge in UTC is not "committed before authored".
 - **The loop-index performance guard counts filesystem operations** instead of

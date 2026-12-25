@@ -522,16 +522,15 @@ class LiveRepositoryTest(unittest.TestCase):
         """
         self.assertEqual(ps.load_ledger().get("rows"), [])
 
-    def test_nothing_outside_the_branch_is_even_gated_here(self):
-        """The stronger reading of task 83's claim, asserted directly.
-
-        Not merely "no foreign identity survives the ledger" but "the ledger has
-        nothing to do": every gated commit in this store is on the ref under
-        review. If a future backup lands on `refs/heads/` this reddens with a
-        count, before anyone has to read a finding.
+    def test_nothing_outside_the_branch_is_gated_but_topic_work(self):
+        """The ledger has nothing to do: every gated commit is on the ref under
+        review or built on the whole published series. A backup of older history
+        on `refs/heads/` reddens here, before anyone has to read a finding.
         """
+        topic = ps.topic_commits(REPO)
         gated = [r for r in self.report["rows"]
-                 if r["reach"] in ps.GATED and r["reach"] != ps.BRANCH]
+                 if r["reach"] in ps.GATED and r["reach"] != ps.BRANCH
+                 and r["sha"] not in topic]
         self.assertEqual(gated, [])
 
     def test_the_committed_ledger_has_no_schema_errors(self):

@@ -61,9 +61,9 @@ def _address_problem(address):
     return None
 
 
-def _identity_findings(commit):
+def authorship_findings(commit):
+    """A name and a publishable address for both roles, whoever they are."""
     found = []
-    own = {commit["author_email"], commit["committer_email"]}
     for role in ("author", "committer"):
         if not commit["%s_name" % role].strip():
             found.append(cs.finding(cs.CONTRIBUTIONS, "unnamed_%s" % role,
@@ -74,6 +74,12 @@ def _identity_findings(commit):
                 cs.CONTRIBUTIONS, "unpublishable_%s_email" % role,
                 cs._short(commit), "%s address %r %s"
                 % (role, commit["%s_email" % role], problem)))
+    return found
+
+
+def _identity_findings(commit):
+    found = authorship_findings(commit)
+    own = {commit["author_email"], commit["committer_email"]}
     text = commit["subject"] + "\n" + commit["body"]
     for address in sorted(set(cs.EMAIL_RE.findall(text)) - own):
         found.append(cs.finding(

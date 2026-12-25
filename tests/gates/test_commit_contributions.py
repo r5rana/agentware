@@ -8,6 +8,7 @@ import datetime
 import os
 import sys
 import unittest
+from unittest import mock
 
 from tests._paths import REPO_ROOT, TESTS_DIR
 
@@ -15,6 +16,7 @@ if TESTS_DIR not in sys.path:  # gate helpers are imported by bare name
     sys.path.insert(0, TESTS_DIR)
 
 from tests import _commit_series as cs  # noqa: E402
+from tests import _portability_store as ps  # noqa: E402
 from tests.gates.test_commit_series import (  # noqa: E402
     BASE_TAG, DAY, EMAIL, GOOD, NAME, _fx, _iso, _kinds, _Sandbox)
 
@@ -134,6 +136,36 @@ class LiveContributionsTest(unittest.TestCase):
         self.assertEqual("HEAD", fx["contributions"]["head_ref"])
         report = cs.run_checks(REPO_ROOT, fx, (cs.CONTRIBUTIONS,))
         self.assertEqual([], report["findings"], cs._render(report))
+
+
+class TopicBranchTest(_AfterTheSeries):
+    """The object-store gate on a local branch that is not merged yet."""
+
+    def store(self):
+        with mock.patch.object(ps, "load_fixture", return_value=self.fx()):
+            return ps.check(self.box.root)
+
+    def side(self, start, **env):
+        self.box.git("checkout", "-q", "-b", "side", start)
+        self.raw("feat(core): work on a side branch", **env)
+        self.box.git("checkout", "-q", "main")
+
+    def test_a_topic_branch_on_the_whole_series_may_have_another_author(self):
+        self.side(self.tip)
+        report = self.store()
+        self.assertEqual([], report["findings"])
+        self.assertEqual(1, report["meta"]["topic"])
+
+    def test_a_topic_branch_with_a_machine_address_is_still_red(self):
+        self.side(self.tip, GIT_AUTHOR_EMAIL="someone@laptop.local")
+        self.assertEqual(["unpublishable_author_email"],
+                         [f["kind"] for f in self.store()["findings"]])
+
+    def test_a_branch_cut_before_the_series_ended_is_still_red(self):
+        # The leak this gate exists for: a backup of superseded history.
+        self.side(BASE_TAG)
+        self.assertEqual({ps.FOREIGN_AUTHOR, ps.FOREIGN_COMMITTER},
+                         {f["kind"] for f in self.store()["findings"]})
 
 
 if __name__ == "__main__":

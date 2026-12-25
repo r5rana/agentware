@@ -29,7 +29,9 @@ publish it:
   ``pushable``     reachable from some other ``refs/heads/*`` or ``refs/tags/*``.
                    ``git push --all`` / ``--tags`` sends it. Gated, and
                    declarable in the shrink-only residue ledger with an owner
-                   and a remedy.
+                   and a remedy. A ref that CONTAINS the whole published
+                   series is a topic branch, not a leftover: its later commits
+                   may have any author, but each address must be publishable.
   ``mirror_only``  reachable only from ``refs/remotes/*`` or a private
                    namespace. Only ``git push --mirror`` sends it, and a mirror
                    push republishes UPSTREAM state verbatim -- whose authorship
@@ -74,8 +76,10 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 try:  # the corpus's dual-import seam: ONE module object, whichever spelling wins
+    from tests._commit_contributions import authorship_findings
     from tests._commit_series import anchor_identity, load_fixture, series_identity
 except ImportError:  # pragma: no cover - direct-script invocation
+    from _commit_contributions import authorship_findings
     from _commit_series import anchor_identity, load_fixture, series_identity
 
 SCHEMA = "agentware/object-store-report@1"
@@ -322,12 +326,31 @@ def resolve_anchor(repo, base_ref=None):
     return (_fixture_base(),) + tuple(series_identity(repo, load_fixture()))
 
 
-def contributed_commits(repo, head_ref=None):
-    """Commits on the ref under review that landed after the published series."""
+def _settled_series(repo):
+    """(tip, commits): the published series, or a refusal to guess at it."""
     tip = (load_fixture().get("range") or {}).get("head_ref")
     settled = reachable_from(repo, tip)
     if not settled:
         raise ValueError("series tip %r reaches no commit in %s" % (tip, repo))
+    return tip, settled
+
+
+def topic_commits(repo):
+    """Commits built on the COMPLETE published series, on any pushable ref.
+
+    `--contains` is the whole test: a branch cut before the series ended, or a
+    backup of the history a rewrite replaced, does not contain the tip and stays
+    held to the one anchored identity.
+    """
+    tip, settled = _settled_series(repo)
+    refs = _lines(_git(repo, "for-each-ref", "--contains", tip,
+                       "--format=%(refname)", "refs/heads", "refs/tags"))
+    return (reachable_from(repo, *refs) if refs else set()) - settled
+
+
+def contributed_commits(repo, head_ref=None):
+    """Commits on the ref under review that landed after the published series."""
+    _, settled = _settled_series(repo)
     head_ref = resolve_head_ref(repo, head_ref)
     return (reachable_from(repo, head_ref) if head_ref else set()) - settled
 
@@ -347,13 +370,17 @@ def check(repo=None, base_ref=None, head_ref=None, ledger_path=None):
     present = {row["sha"] for row in rows} | reachable_from(repo, base_ref)
     # An explicit base names no published series, so nothing is exempt there.
     contributed = set() if explicit else contributed_commits(repo, head_ref)
+    topic = set() if explicit else topic_commits(repo) - contributed
     findings, used = _identity_findings(
-        [r for r in rows if r["sha"] not in contributed], name, email, declared)
+        [r for r in rows if r["sha"] not in contributed | topic],
+        name, email, declared)
+    findings.extend(_topic_findings([r for r in rows if r["sha"] in topic]))
     inapplicable = sorted(sha for sha in declared
                           if sha not in used and sha not in present)
     findings.extend(_stale_findings(declared, used, set(inapplicable)))
     meta["identity_anchor"] = base_ref
     meta["contributed"] = len(contributed)
+    meta["topic"] = len(topic)
     meta["declared"] = len(declared)
     meta["inapplicable"] = inapplicable
     return {"schema": SCHEMA, "ok": not findings, "schema_errors": [],
@@ -375,6 +402,14 @@ def _identity_findings(rows, name, email, declared):
             % (kind.replace("foreign_", ""),
                ", ".join(row["refs"]) or "no ref")) for kind in kinds)
     return findings, used
+
+
+def _topic_findings(rows):
+    """Topic-branch commits whose author or committer could not be published."""
+    return [finding(found["kind"], row["sha"], row["reach"],
+                    "%s; reachable from %s"
+                    % (found["detail"], ", ".join(row["refs"])))
+            for row in rows for found in authorship_findings(row)]
 
 
 def _stale_findings(declared, used, inapplicable):
