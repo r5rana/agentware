@@ -44,7 +44,6 @@ tool call and gets a live.jsonl/live.md record.
 import argparse
 import json
 import os
-import shutil
 import sys
 import time
 
@@ -80,7 +79,9 @@ def _resolve_log_dir(arg_log_dir):
             repo = os.path.dirname(os.path.dirname(here))
             resolver = [os.path.join(repo, "scripts", "aw-knowledge-dir")]
             if os.name == "nt":  # a script cannot be started by its #! line there
-                resolver.insert(0, shutil.which("bash") or "bash")
+                sys.path.append(os.path.join(repo, "scripts"))
+                from agentware_lib.core.gitio import git_bash
+                resolver.insert(0, git_bash() or "bash")
             kdir = subprocess.run(
                 resolver,
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,

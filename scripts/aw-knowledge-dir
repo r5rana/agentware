@@ -93,11 +93,22 @@ aw_is_abs() {
   [[ "$1" == /* ]] || [[ -n "$AW_WINDOWS" && "$1" == [A-Za-z]:/* ]]
 }
 
+# aw_native <p> — on Windows spell Git Bash's `/c/Users/me` ($HOME, pwd) as
+# `C:/Users/me`, which native python would read as `C:\c\Users\me`; else a no-op.
+aw_native() {
+  if [[ -n "$AW_WINDOWS" && "$1" =~ ^/([A-Za-z])(/.*)?$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}" | tr '[:lower:]' '[:upper:]'
+    printf ':%s' "${BASH_REMATCH[2]:-/}"
+  elif [[ -n "$AW_WINDOWS" && "$1" == /* ]] && cygpath -m "$1" 2>/dev/null; then
+    :  # a folder under Git's own root, such as /tmp
+  else printf '%s' "$1"; fi
+}
+
 # aw_expand_tilde <s> — expand a leading ~ to $HOME; leave everything else alone.
 aw_expand_tilde() {
   case "$1" in
-    "~") printf '%s' "$HOME" ;;
-    "~/"*) printf '%s' "$HOME/${1#\~/}" ;;
+    "~") aw_native "$HOME" ;;
+    "~/"*) printf '%s' "$(aw_native "$HOME")/${1#\~/}" ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -115,7 +126,7 @@ aw_expand_tilde() {
 # CLI does, for the same config file.
 aw_abspath() {
   local p="$1" lead="/" out="" comp
-  aw_is_abs "$p" || p="$(pwd -P)/$p"
+  aw_is_abs "$p" || p="$(aw_native "$(pwd -P)")/$p"
   if [[ "$p" != /* ]]; then lead="${p%%/*}/"; p="${p#*/}"  # the root is C:/
   elif [[ "$p" == //* && "$p" != ///* ]]; then lead="//"; fi
   while [[ -n "$p" ]]; do

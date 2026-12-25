@@ -10,6 +10,7 @@ import ntpath
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -38,8 +39,8 @@ class TestWindowsPaths(unittest.TestCase):
 
     def resolve(self, ostype="msys", **keys):
         """The script's stdout, with config.env isolated to an empty temp dir."""
-        env = _clean_env(HOME=self.tmp, OSTYPE=ostype,
-                         AGENTWARE_CONFIG_HOME=self.tmp, **keys)
+        keys.setdefault("HOME", self.tmp)
+        env = _clean_env(OSTYPE=ostype, AGENTWARE_CONFIG_HOME=self.tmp, **keys)
         proc = subprocess.run([shutil.which("bash"), BASH_RESOLVER],
                               capture_output=True, text=True, env=env, cwd=self.tmp)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -65,6 +66,42 @@ class TestWindowsPaths(unittest.TestCase):
     def test_backslash_tilde_expands_like_a_slash_tilde(self):
         self.assertEqual(self.resolve(AGENTWARE_KNOWLEDGE_DIR="~\\kb"),
                          self.resolve(AGENTWARE_KNOWLEDGE_DIR="~/kb"))
+
+    def test_home_and_cwd_are_spelled_for_native_programs(self):
+        """Native python reads Git Bash's own `/c/Users/me` as `C:\\c\\Users\\me`."""
+        for ostype in ("msys", "cygwin"):
+            for raw in ("~/kb", "~"):
+                with self.subTest(ostype=ostype, raw=raw):
+                    env = dict(HOME="/c/Users/me", AGENTWARE_KNOWLEDGE_DIR=raw)
+                    self.assertEqual(self.resolve(ostype, **env),
+                                     raw.replace("~", "C:/Users/me"))
+        self.assertEqual(self.resolve("linux-gnu", HOME="/c/Users/me",
+                                      AGENTWARE_KNOWLEDGE_DIR="~/kb").split(":")[-1],
+                         "/c/Users/me/kb")
+
+    @unittest.skipUnless(os.name == "nt", "a native folder needs Windows")
+    def test_a_relative_pointer_is_under_the_folder_windows_calls_it(self):
+        out = self.resolve(AGENTWARE_KNOWLEDGE_DIR="kb")
+        os.mkdir(os.path.join(self.tmp, "kb"))
+        self.assertTrue(os.path.samefile(out, os.path.join(self.tmp, "kb")), out)
+
+    @unittest.skipUnless(os.name == "nt", "WSL's bash.exe exists only on Windows")
+    def test_the_codex_log_writer_ignores_another_bash_on_path(self):
+        """WSL's launcher may come first on PATH and cannot run our scripts."""
+        fake = os.path.join(self.tmp, "wsl")
+        os.mkdir(fake)
+        shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", "where.exe"),
+                    os.path.join(fake, "bash.exe"))
+        with open(os.path.join(self.tmp, "config.env"), "w") as fh:
+            fh.write("AGENTWARE_KNOWLEDGE_DIR=C:\\me\\kb\n")
+        hooks = os.path.join(os.path.dirname(BASH_RESOLVER), "hooks")
+        code = ("import sys, importlib; sys.path.insert(0, sys.argv[1]); print("
+                "importlib.import_module('codex-stream')._resolve_log_dir(None))")
+        env = _clean_env(AGENTWARE_CONFIG_HOME=self.tmp,
+                         PATH=fake + os.pathsep + os.environ["PATH"])
+        proc = subprocess.run([sys.executable, "-c", code, hooks], cwd=self.tmp,
+                              capture_output=True, text=True, env=env)
+        self.assertEqual(proc.stdout.strip(), "C:\\me\\kb\\logs", proc.stderr)
 
     def test_org_root_and_absolute_team(self):
         self.assertEqual(self.resolve(AGENTWARE_ORG_ROOT="C:\\org",
