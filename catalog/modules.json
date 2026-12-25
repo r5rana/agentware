@@ -11009,6 +11009,7 @@
       "anchor_symbols": [
         "_registry_add_member",
         "_registry_add_member_locked",
+        "_registry_lock_dir",
         "_scaffold_team_dir",
         "_team_caller_handle",
         "_team_join",

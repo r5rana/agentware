@@ -48,6 +48,13 @@ class SavesUnderContentionTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="aw_saves_")
         self.addCleanup(shutil.rmtree, self.dir, True)
+        # The member-list lock lives beside config.env: never the operator's own.
+        self.config = tempfile.mkdtemp(prefix="aw_saves_config_")
+        self.addCleanup(shutil.rmtree, self.config, True)
+        patch = mock.patch.object(team.config, "HOME_CONFIG",
+                                  os.path.join(self.config, "config.env"))
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def _save_while_open(self, path, save):
         """Run `save` while `path` is open for another 0.2 s; its new content."""
@@ -120,11 +127,25 @@ class SavesUnderContentionTest(unittest.TestCase):
         members = [m["user"] for m in team.load_registry(self.dir)["members"]]
         self.assertEqual(members, ["first", "second"])
 
+    def test_joining_leaves_only_the_member_list_in_the_shared_repo(self):
+        """Any other untracked file there makes every later `kb-git pull` skip."""
+        team._registry_add_member(self.dir, "first", "t")
+        found = [os.path.relpath(os.path.join(d, n), self.dir)
+                 for d, _, names in os.walk(self.dir) for n in names]
+        self.assertEqual(found, [os.path.relpath(team.registry_path(self.dir), self.dir)])
+
+    def test_one_shared_repo_has_one_lock_however_it_is_spelled(self):
+        lock = team._registry_lock_dir(self.dir)
+        self.assertEqual(lock, team._registry_lock_dir(
+            os.path.join(self.dir, "teams", "..") + os.sep))
+        self.assertNotEqual(lock, team._registry_lock_dir(self.dir + "-other"))
+
     def test_members_joining_at_once_are_all_kept(self):
         go = repr(time.time() + 1.5)
         procs = [subprocess.Popen(
             [sys.executable, "-c", JOIN, SCRIPTS, self.dir, go, "p%d-" % k],
-            stderr=subprocess.PIPE, universal_newlines=True)
+            stderr=subprocess.PIPE, universal_newlines=True,
+            env=dict(os.environ, AGENTWARE_CONFIG_HOME=self.config))
             for k in range(PROCESSES)]
         for proc in procs:
             _, err = proc.communicate(timeout=60)

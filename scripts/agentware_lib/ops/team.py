@@ -30,6 +30,7 @@ in this module's `__verbs__`).
 Fan-in: 1 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 """
 
+import hashlib
 import json
 import os
 import sys
@@ -92,13 +93,24 @@ def registry_membership_errors(reg):
     return errs
 
 
+def _registry_lock_dir(org_root):
+    """The machine-local folder whose lock guards this org root's registry.
+
+    Beside config.env, never in the org root: that is a git repo with no ignore
+    rule for a lock, and one untracked file there makes every `kb-git pull` skip.
+    """
+    root = os.path.normcase(os.path.realpath(org_root))
+    name = "org-" + hashlib.sha256(root.encode("utf-8", "replace")).hexdigest()[:16]
+    return os.path.join(os.path.dirname(config.HOME_CONFIG), "locks", name)
+
+
 def _registry_add_member(org_root, user, team, max_retries=8):
     """Append a UNIQUE (user, team) row to teams/registry.json (idempotent).
 
-    The whole load -> append -> save runs under the org root's lock, so concurrent
-    joins on one host all land. Joins from different hosts meet in git.
+    The whole load -> append -> save runs under one lock per org root, so one
+    user's concurrent joins on one host all land. Others meet in git.
     """
-    with index._index_lock(org_root):
+    with index._index_lock(_registry_lock_dir(org_root)):
         return _registry_add_member_locked(org_root, user, team, max_retries)
 
 

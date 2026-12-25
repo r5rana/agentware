@@ -123,7 +123,8 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
   and output are now UTF-8, and files are written with LF, on every platform.
 - **Teammates joining at once could drop each other.** `team create` and
   `team register` updated the member list without a lock, on every platform, so
-  concurrent joins all reported success and some were lost.
+  concurrent joins all reported success and some were lost. The lock is kept in
+  `~/.agentware/locks`, so the shared repository stays clean.
 - **Saving a plan, link, skill record or search cache failed on Windows** if another
   program had the file open at that moment. These saves now wait for it, as the
   index already did.
