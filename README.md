@@ -158,7 +158,8 @@ Nothing personal is ever committed: the repo is **pure steering**, and your know
 - **Self-healing**: every subtask is verified with *your* project's own build/test/health command; failures retry, not ship.
 - **Self-extension**: ship features into memfor the same way you ship them into any project (gated by a `!! WARNING !!` for package edits).
 - **(Experimental branched feat/HybridModels) Hybrid & local models**: route each loop phase (Pre/Main/Post) to its own runtime+model — keep planning + assessment on cloud Claude and run *execution* on a **local** model (`gpt-oss-20b` / `gemma-26b` via LM Studio + Codex `--oss`). No per-phase keys ⇒ byte-identical all-cloud; a no-progress circuit breaker, opt-in cloud fallback, and one-command revert keep it safe unattended. **[Benchmarked](#local-models): the framework lifts weaker executors most, and KB memory compounds model-independently.**. 
-- **Git-native & private**: plaintext markdown + JSON; team-sync over git; full audit trail (every prompt + session transcript) in *your* external dir.
+- **Git-native & private**: plaintext markdown + JSON; full audit trail (every prompt + session transcript) in *your* external dir.
+- **Works for teams** (experimental, self-hosted): share one knowledge base through a git repository you control, or give each team its own folder with provenance on every entry, commits limited to that folder, and a shared space only named curators write to. [Set it up](docs/GUIDE.md#several-teams-in-one-repository-org-mode).
 
 ---
 

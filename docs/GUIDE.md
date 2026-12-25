@@ -312,6 +312,82 @@ In team mode, every KB artifact carries an **author** handle for attribution:
   determines which profile overlay is injected. The LLM is told explicitly that
   author is provenance only and must never adopt the author's identity/paths.
 
+### Several teams in one repository (org mode)
+
+One shared knowledge base suits one team. When several teams share a repository,
+give each its own folder:
+
+```text
+<org-repo>/
+  teams/registry.json     who belongs to which team
+  teams/platform/         a full knowledge base, written by platform only
+  teams/payments/         a full knowledge base, written by payments only
+  shared/                 org-wide knowledge, written by named curators only
+  shared/OWNERS.md        the list of curators
+```
+
+It is self-hosted and experimental: a git repository you control, and no service.
+Nothing changes for a single-operator install, because every rule here is off until
+`AGENTWARE_ORG_ROOT` is set.
+
+**Set up the first team.** Clone an empty private repository, then:
+
+```bash
+scripts/agentware config --set-org-root ~/org-kb   # the clone
+scripts/agentware config --unset-knowledge-dir     # a personal knowledge dir would win over the team
+scripts/agentware team create --name platform      # makes teams/platform/ and adds you to it
+
+git -C ~/org-kb add teams                          # the first commit is made by hand
+git -C ~/org-kb commit -m "chore(kb): start the team knowledge base"
+git -C ~/org-kb push -u origin HEAD
+```
+
+**Join a team.** Each teammate clones the same repository, then:
+
+```bash
+scripts/agentware config --set-org-root ~/org-kb
+scripts/agentware config --unset-knowledge-dir
+scripts/agentware team list
+scripts/agentware team register --name platform
+```
+
+`team create` and `team register` edit `teams/registry.json`, which sits outside
+every team folder, so the automatic commit leaves it alone. Commit and push that
+file yourself. The first agent session in a team folder runs onboarding; when it
+asks where the knowledge base lives, give it the team folder that
+`scripts/agentware config --knowledge-dir-only` prints.
+
+After that, `learn`, `recall` and the loop work as usual, inside the team folder:
+
+| What you get | How it works |
+|---|---|
+| Provenance | Every entry records its `author`, `origin` and `team` |
+| Teams keep to their own folder | `kb-git commit` skips any path outside the caller's team, and says so |
+| Curated shared space | Writing to `shared/` needs `--to-shared` and a handle listed in `shared/OWNERS.md` |
+| A check on the whole repository | `scripts/agentware org lint` |
+| Loop outcomes across teams | `scripts/agentware fleet issues` and `fleet impact` |
+
+**Shared knowledge.** A curator writes it by pointing one command at the folder,
+then commits it by hand. Anyone can recall from it the same way, with `--scope shared`:
+
+```bash
+AGENTWARE_KNOWLEDGE_DIR=~/org-kb/shared scripts/agentware learn --to-shared \
+  --topic code-review --summary "Two reviewers on payments code" \
+  --tags review --content "Payments code needs two reviewers."
+
+AGENTWARE_KNOWLEDGE_DIR=~/org-kb/shared scripts/agentware recall --scope shared "payments review"
+```
+
+**Limits today**
+
+- `recall` searches one folder at a time. Run from a team folder, `--include-shared`,
+  `--scope shared` and `--team <other>` are accepted but find nothing in the other
+  folders, because each folder has its own index.
+- The write rules prevent mistakes; they are not access control. Handles are
+  self-declared, and anyone who can push to the repository can change any file. Use
+  your git host's permissions and reviews to enforce them.
+- Synced content is not signed yet, so share a repository only with people you trust.
+
 ---
 
 ## Recall, benchmarking & metrics (deterministic — you own the numbers)

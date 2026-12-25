@@ -31,6 +31,8 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
 
 ### Added
 
+- **Team setup is documented.** The README and `docs/GUIDE.md` now cover org mode:
+  per-team folders, joining, the curated shared space, and its current limits.
 - **A layered, stdlib-only package.** All domain code moved out of a single
   entrypoint into `scripts/agentware_lib/`, a package whose layers import
   strictly downward (`core → knowledge → retrieval → ops → features → cli`).
