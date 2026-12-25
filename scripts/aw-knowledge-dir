@@ -52,11 +52,15 @@
 
 set -e
 
-# Windows (Git Bash / MSYS): python there is ntpath, so `C:\kb`, `C:/kb` and
+# Windows (Git Bash): python there is ntpath, so `C:\kb`, `C:/kb` and
 # `\\host\kb` are ABSOLUTE and `\` separates. This side prints the same directory
 # spelled `C:/kb`, which bash and native Windows programs both accept. Gated on
-# OSTYPE: on POSIX, python too reads `C:\kb` as a relative name. Drive-relative
+# OSTYPE, which is `msys` in older Git for Windows and `cygwin` in newer: on
+# POSIX, python too reads `C:\kb` as a relative name. Drive-relative
 # `C:kb` is out of contract (it depends on a per-drive cwd bash cannot see).
+
+AW_WINDOWS=""
+case "$OSTYPE" in msys*|cygwin*) AW_WINDOWS=1 ;; esac
 
 # --- primitives ---------------------------------------------------------------
 
@@ -81,12 +85,12 @@ aw_strip_quotes() {
 
 # aw_slashes <s> — on Windows turn every `\` into `/`; elsewhere a no-op.
 aw_slashes() {
-  if [[ "$OSTYPE" == msys* ]]; then printf '%s' "${1//\\//}"; else printf '%s' "$1"; fi
+  if [[ -n "$AW_WINDOWS" ]]; then printf '%s' "${1//\\//}"; else printf '%s' "$1"; fi
 }
 
 # aw_is_abs <p> — os.path.isabs, for a path already through aw_slashes.
 aw_is_abs() {
-  [[ "$1" == /* ]] || [[ "$OSTYPE" == msys* && "$1" == [A-Za-z]:/* ]]
+  [[ "$1" == /* ]] || [[ -n "$AW_WINDOWS" && "$1" == [A-Za-z]:/* ]]
 }
 
 # aw_expand_tilde <s> — expand a leading ~ to $HOME; leave everything else alone.

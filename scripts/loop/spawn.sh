@@ -127,7 +127,7 @@ run_agent() {
     # tail -F follower VIEW). stdin is /dev/null so codex never blocks on input.
     CI=true npm_config_yes=true HOMEBREW_NO_AUTO_UPDATE=1 \
       codex exec --json "${autonomy[@]}" "${oss_flag[@]}" "${model_flag[@]}" "$composed" < /dev/null \
-      | python3 scripts/hooks/codex-stream.py \
+      | "${AW_PYTHON:-python3}" scripts/hooks/codex-stream.py \
           --log-dir "${KDIR:+$KDIR/logs}" --feature "$FEATURE_NAME" --prompt "$prompt"
   else
     CI=true npm_config_yes=true HOMEBREW_NO_AUTO_UPDATE=1 \

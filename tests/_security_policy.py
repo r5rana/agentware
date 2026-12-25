@@ -191,9 +191,8 @@ POLICIES = (
 def _is_python_file(path, name):
     """True for a `.py` file OR an extension-less python script (by shebang).
 
-    The entrypoint is `scripts/agentware` with no suffix. Sniffing the shebang
-    rather than hardcoding that one name means the NEXT extension-less python
-    script is discovered — and therefore has to be claimed — automatically.
+    Sniffing rather than hardcoding `scripts/agentware` (which starts in sh and
+    opens its python docstring on line 2) means the NEXT one must be claimed.
     """
     if name.endswith(".py"):
         return True
@@ -202,6 +201,7 @@ def _is_python_file(path, name):
     try:
         with open(path, "rb") as fh:
             first = fh.readline(128)
+            first += fh.readline(128) if first == b"#!/bin/sh\n" else b""
     except OSError:
         return False
     return first.startswith(b"#!") and b"python" in first

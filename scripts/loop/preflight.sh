@@ -20,6 +20,14 @@ if ! command -v jq >/dev/null 2>&1; then
   echo "Install jq (e.g. 'brew install jq') and re-run."
   exit 1
 fi
+# So is Python 3: the loop's gates run scripts/agentware, and several of them
+# read "it did not run" as a pass. Sets AW_PYTHON (spawn.sh).
+# shellcheck source=../hooks/python.sh
+source "$LOOP_LIB_DIR/../hooks/python.sh"
+if ! aw_find_python; then
+  echo "Error: $(aw_python_advice)"
+  exit 1
+fi
 if [[ "$DRY_RUN" != true ]]; then
   # Per-phase routing (Task 3) can resolve different runtimes per role (e.g. a
   # cloud pre/post + a local-via-codex main), so every DISTINCT resolved CLI must

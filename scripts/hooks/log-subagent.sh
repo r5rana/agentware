@@ -27,7 +27,7 @@ copy_one() {  # copy_one <src.jsonl> <parent-sid> [<rel-base-no-ext>]
   dst="$LOG_DIR/sessions/$psid/subagents"
   mkdir -p "$(dirname "$dst/$base")" 2>/dev/null || true
   cp -f "$src" "$dst/$base.jsonl" 2>/dev/null || true
-  command -v python3 >/dev/null 2>&1 && python3 "$RENDER" "$dst/$base.jsonl" > "$dst/$base.md" 2>/dev/null || true
+  aw_find_python && "$AW_PYTHON" "$RENDER" "$dst/$base.jsonl" > "$dst/$base.md" 2>/dev/null || true
   printf '[%s] [subagent] %s -> sessions/%s/subagents/%s\n' "$ts" "$base" "$psid" "$base" \
     >> "$LOG_DIR/activity.log"
 }

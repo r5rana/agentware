@@ -1023,7 +1023,7 @@ day-to-day work can never silently alter the orchestrator.
   (they skip permissions), or approve the one-time folder-trust prompt.
 - **Hooks/logging not running** — make sure you launched Claude Code from the
   package directory (the aliases handle this) and that `jq` + `python3` are on
-  your PATH. Under **OpenAI Codex** there are no `.claude/*` hooks; the loop
+  your PATH (on Windows, `python` or `py` will do). Under **OpenAI Codex** there are no `.claude/*` hooks; the loop
   reconstructs the same log sinks by piping `codex exec --json` through
   `scripts/hooks/codex-stream.py` (see [docs/loop.md](loop.md#runtime-adapter-claude-code--openai-codex)).
 

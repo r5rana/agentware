@@ -1,5 +1,11 @@
-#!/usr/bin/env python3
-"""agentware — deterministic CLI toolkit for an agentware workspace.
+#!/bin/sh
+"""": # python source; sh runs the lines down to `exec`, python reads them as text
+case "${OSTYPE:-}" in
+  msys*|cygwin*) exec "${0%/*}/hooks/python.sh" "$0" "$@" ;;
+esac
+exec python3 "$0" "$@"
+
+agentware — deterministic CLI toolkit for an agentware workspace.
 
 THIN ENTRYPOINT (feature 260813-modular-core-adoption, task 96).
 
@@ -29,6 +35,11 @@ would turn a behavioural check into an import error.
 Nothing of substance is defined here, and nothing here may grow: the whole
 surface belongs in ``agentware_lib``, never in this file. That is now enforced
 for the WHOLE tree rather than exempting a monolith.
+
+WHY IT STARTS IN sh: a standard Windows Python install has no `python3` command,
+so an `env python3` first line fails there before any code runs. On Windows
+``scripts/hooks/python.sh`` finds a Python that works; elsewhere this is still
+plain ``python3``. `python3 scripts/agentware` and importing it are unaffected.
 
 EXECUTABLE BIT: this file MUST stay mode 0755. ``agentware.sh`` guards eleven
 call sites on ``[[ -x scripts/agentware ]]`` and every one of them FAILS OPEN —

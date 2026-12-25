@@ -53,6 +53,10 @@ class TestWindowsPaths(unittest.TestCase):
                 self.assertEqual(self.resolve(AGENTWARE_KNOWLEDGE_DIR=raw),
                                  ntpath.normpath(raw).replace("\\", "/"))
 
+    def test_newer_git_for_windows_reports_cygwin(self):
+        self.assertEqual(self.resolve("cygwin", AGENTWARE_KNOWLEDGE_DIR="C:\\me\\kb"),
+                         "C:/me/kb")
+
     def test_config_env_pointer_as_init_writes_it(self):
         with open(os.path.join(self.tmp, "config.env"), "w") as fh:
             fh.write("AGENTWARE_KNOWLEDGE_DIR=C:\\Users\\me\\kb\n")

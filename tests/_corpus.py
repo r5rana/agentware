@@ -229,6 +229,11 @@ def _has_python_shebang(path):
     try:
         with open(path, "rb") as f:
             first = f.readline(200)
+            # scripts/agentware starts in sh; its second line opens the python
+            # docstring that hides the sh lines.
+            if first.startswith(b"#!/bin/sh"):
+                first = f.readline(200)
+                return first.startswith(b'"""') and b"python" in first
     except (IOError, OSError):
         return False
     return b"python" in first

@@ -1340,6 +1340,11 @@
     {
       "layer": "hooks",
       "line_cap": 250,
+      "path": "scripts/hooks/python.sh"
+    },
+    {
+      "layer": "hooks",
+      "line_cap": 250,
       "path": "scripts/hooks/render-transcript.py"
     },
     {
@@ -2506,6 +2511,11 @@
       "layer": "tests",
       "line_cap": 600,
       "path": "tests/integration/test_windows_paths_and_processes.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
+      "path": "tests/integration/test_windows_python_lookup.py"
     },
     {
       "layer": "tests",
