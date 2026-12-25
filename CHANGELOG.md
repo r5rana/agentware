@@ -140,6 +140,13 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
   Python installer provides `python` and `py` only, and Windows' own `python3` is a
   Microsoft Store placeholder. `scripts/agentware`, the hooks and the loop now use
   whichever Python 3 actually runs there. macOS and Linux still run `python3`.
+- **Onboarding wrote shortcuts that needed `python3`.** `PLAN_AW` and `WORK_AW`
+  also said "no project resolved" everywhere, because they parsed plain text as
+  JSON. They now need no Python and name the project. To
+  replace shortcuts you already have, delete the `# >>> agentware aliases >>>`
+  block from your shell startup file and repeat onboarding step 7c.
+- **Onboarding checks Git, Python, the runtime and `jq` first.** The loop needs
+  `jq`, which Git for Windows does not include.
 - **Missing prerequisites were silent.** Session start now warns when Python does
   not work, or when the configured knowledge folder is missing or its logs cannot
   be written, and `agentware.sh` stops before a run it could not check.

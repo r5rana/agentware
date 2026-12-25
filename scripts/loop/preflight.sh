@@ -17,7 +17,7 @@
 # jq is always required; the CLI runtime is required only when we actually spawn.
 if ! command -v jq >/dev/null 2>&1; then
   echo "Error: required dependency 'jq' not found on PATH."
-  echo "Install jq (e.g. 'brew install jq') and re-run."
+  echo "Install jq (e.g. 'brew install jq', or on Windows 'winget install -e --id jqlang.jq') and re-run."
   exit 1
 fi
 # So is Python 3: the loop's gates run scripts/agentware, and several of them

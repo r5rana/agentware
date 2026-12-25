@@ -49,6 +49,30 @@ back to the user during onboarding so they know agentware is extensible from day
 
 Run these in order. Don't skip. The whole thing should take ~5–15 minutes.
 
+### Step 0 — Check the prerequisites
+
+Run these before asking the user anything, so a missing tool is found now and not
+halfway through. On Windows, use Git Bash.
+
+```bash
+git --version
+scripts/hooks/python.sh --version      # the Python 3 agentware will use
+command -v claude || command -v codex  # at least one runtime
+command -v jq                          # needed only by ./agentware.sh
+```
+
+- **All four answer** → say nothing about it and go to Step 1.
+- **Python fails** → stop. It prints how to install Python; NEVER continue
+  without it. A missing `python3` command alone is fine on Windows: `python` or
+  `py` is used instead.
+- **Git or the runtime is missing** → tell the user what to install.
+- **Only `jq` is missing** → onboarding can go on, but say that the loop will not
+  start until it is installed (`brew install jq`, `sudo apt install jq`, or on
+  Windows `winget install -e --id jqlang.jq`).
+
+Ask before installing anything, then have the user open a new terminal and run
+these checks again.
+
 ### Step 1 — Welcome and explain
 
 Tell the user what agentware is, in plain language:
@@ -248,7 +272,7 @@ the failure and move on.
 - Common workspace locations: `ls -la ~/workspace 2>/dev/null`,
   `ls -la ~/code 2>/dev/null`, `ls -la ~/projects 2>/dev/null`.
 - Toolchain detection (best-effort, ignore "command not found"):
-  `git --version`, `node --version`, `python3 --version`, `go version`,
+  `git --version`, `node --version`, `scripts/hooks/python.sh --version`, `go version`,
   `cargo --version`, `rustc --version`, `java -version`, `docker --version`,
   `gh --version`.
 - Project markers under `pwd`: `package.json`, `Cargo.toml`, `go.mod`,
@@ -594,12 +618,13 @@ answer. The setting resolves env → config → **default `deterministic` (Mode 
    mode):
    ```bash
    # (a) Install the PINNED optional dependency (operator-approved; R-DEP-02).
-   python3 -m pip install fastembed==0.8.0
+   # python.sh runs the same Python agentware uses (`python3` on macOS and Linux).
+   scripts/hooks/python.sh -m pip install fastembed==0.8.0
    # (b) Point SETTINGS_AW at the fastembed backend (+ optional model opt-up).
    scripts/agentware config --set-embedder agentware_embedder_fastembed
    # scripts/agentware config --set-embed-model BAAI/bge-base-en-v1.5   # optional opt-up
    # (c) Trigger the one-time model fetch + VERIFY it produces a vector.
-   PYTHONPATH=scripts python3 -c "import agentware_embedder_fastembed as b; v=b.get_embedder().embed(['probe'])[0]; print('embed dim', len(v))"
+   PYTHONPATH=scripts scripts/hooks/python.sh -c "import agentware_embedder_fastembed as b; v=b.get_embedder().embed(['probe'])[0]; print('embed dim', len(v))"
    # (d) Build the derived vector cache (sole writer = index rebuild).
    scripts/agentware index rebuild
    # (e) Persist the SETTINGS_AW retrieval choice.
@@ -767,8 +792,8 @@ resolve.
    **If `$AW_CLI` == `claude` (default):**
    ```
    # >>> agentware aliases >>>
-   alias PLAN_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | python3 -c '"'"'import sys,json;d=json.load(sys.stdin);print(d.get("project_name","?")+" @ "+d.get("project_dir","unknown"))'"'"' 2>/dev/null || echo "no project resolved")"; cd "$AW_REPO" && claude --agent agentware-planner --dangerously-skip-permissions)'
-   alias WORK_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | python3 -c '"'"'import sys,json;d=json.load(sys.stdin);print(d.get("project_name","?")+" @ "+d.get("project_dir","unknown"))'"'"' 2>/dev/null || echo "no project resolved")"; cd "$AW_REPO" && claude --agent agentware-execution --dangerously-skip-permissions)'
+   alias PLAN_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | sed -n "s/^project_name: *//p; s/^project_dir: */@ /p" | paste -sd " " - | grep . || echo "no project resolved")"; cd "$AW_REPO" && claude --agent agentware-planner --dangerously-skip-permissions)'
+   alias WORK_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | sed -n "s/^project_name: *//p; s/^project_dir: */@ /p" | paste -sd " " - | grep . || echo "no project resolved")"; cd "$AW_REPO" && claude --agent agentware-execution --dangerously-skip-permissions)'
    # <<< agentware aliases <<<
    ```
 
@@ -780,8 +805,8 @@ resolve.
    skip-permissions):
    ```
    # >>> agentware aliases >>>
-   alias PLAN_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | python3 -c '"'"'import sys,json;d=json.load(sys.stdin);print(d.get("project_name","?")+" @ "+d.get("project_dir","unknown"))'"'"' 2>/dev/null || echo "no project resolved")"; cd "$AW_REPO" && codex --sandbox read-only "Read .claude/agents/agentware-planner.md and fully adopt that persona. You are the agentware PLANNER: design and write plans only, NEVER execute them.")'
-   alias WORK_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | python3 -c '"'"'import sys,json;d=json.load(sys.stdin);print(d.get("project_name","?")+" @ "+d.get("project_dir","unknown"))'"'"' 2>/dev/null || echo "no project resolved")"; cd "$AW_REPO" && codex --dangerously-bypass-approvals-and-sandbox "Read .claude/agents/agentware-execution.md and fully adopt that persona. You are the agentware EXECUTION agent: implement the next plan task, verify it, and log progress.")'
+   alias PLAN_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | sed -n "s/^project_name: *//p; s/^project_dir: */@ /p" | paste -sd " " - | grep . || echo "no project resolved")"; cd "$AW_REPO" && codex --sandbox read-only "Read .claude/agents/agentware-planner.md and fully adopt that persona. You are the agentware PLANNER: design and write plans only, NEVER execute them.")'
+   alias WORK_AW='(export AGENTWARE_INVOKED_FROM="$PWD"; echo "▶ agentware: $(cd "$AW_REPO" && scripts/agentware whereami --dir "$AGENTWARE_INVOKED_FROM" 2>/dev/null | sed -n "s/^project_name: *//p; s/^project_dir: */@ /p" | paste -sd " " - | grep . || echo "no project resolved")"; cd "$AW_REPO" && codex --dangerously-bypass-approvals-and-sandbox "Read .claude/agents/agentware-execution.md and fully adopt that persona. You are the agentware EXECUTION agent: implement the next plan task, verify it, and log progress.")'
    # <<< agentware aliases <<<
    ```
    Write the LITERAL absolute path (e.g. `/Users/you/agentware`), not the

@@ -128,6 +128,34 @@ class TestCallers(_Case):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(os.path.basename(proc.stdout.strip()), "kb")
 
+    def test_the_documented_shortcuts_name_the_project(self):
+        """The PLAN_AW / WORK_AW lines onboarding writes, run as a user would."""
+        with open(REPO_ROOT + "/.claude/skills/onboarding/SKILL.md",
+                  encoding="utf-8") as fh:
+            lines = [ln.strip() for ln in fh if ln.strip().startswith("alias ")]
+        self.assertEqual(len(lines), 4)
+        project, plain = (os.path.join(self.tmp, d) for d in ("my app", "plain"))
+        os.makedirs(os.path.join(project, ".git"))
+        os.makedirs(plain)
+        agent = "#!/bin/sh\necho started\n"
+        path = [self.stubs(python3=PLACEHOLDER if os.name == "nt" else REAL,
+                           python=REAL, claude=agent, codex=agent)] + self.tools
+        for line in lines:
+            name = line.split("=")[0].split()[1]
+            script = "shopt -s expand_aliases\n%s\n%s\n" % (
+                line.replace("$AW_REPO", REPO_ROOT), name)
+            for where, want in ((project, "agentware: my app @ "),
+                                (plain, "agentware: ")):
+                with self.subTest(line=line[-60:], where=where):
+                    proc = self.run_bash(
+                        ["-c", 'cd "$WHERE" && eval "$SCRIPT"'], path,
+                        ostype="cygwin" if os.name == "nt" else "linux-gnu",
+                        WHERE=where.replace("\\", "/"), SCRIPT=script)
+                    self.assertIn(want, proc.stdout, proc.stderr)
+                    self.assertIn("started", proc.stdout)
+                    self.assertEqual(where == project,
+                                     "no project resolved" not in proc.stdout)
+
     def test_prompt_and_transcript_are_logged(self):
         os.makedirs(self.kdir)
         path = [self.stubs(python3=PLACEHOLDER, python=REAL)] + self.tools
