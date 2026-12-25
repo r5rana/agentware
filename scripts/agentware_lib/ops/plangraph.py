@@ -86,7 +86,7 @@ _KERNEL_PATH_TOKENS = (
     # R-CAP-03 fencing "hooks". These are exactly the files under scripts/hooks/.
     "session-start.sh", "log-stop.sh", "log-prompt.sh", "log-tool.sh",
     "log-subagent.sh", "retrieval-state.sh", "codex-stream.py",
-    "render-transcript.py", "commit-msg",
+    "render-transcript.py", "commit-msg", "python.sh",
 )
 
 

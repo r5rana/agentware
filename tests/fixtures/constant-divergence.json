@@ -2031,12 +2031,13 @@
   },
   {
    "name": "_KERNEL_PATH_TOKENS",
-   "literal": "('scripts/agentware', 'scripts/hooks', '.claude', 'steering', 'AGENTS.md', 'CLAUDE.md', 'agentware.sh', 'session-start.sh', 'log-stop.sh', 'log-prompt.sh', 'log-tool.sh', 'log-subagent.sh', 'retrieval-state.sh', 'codex-stream.py', 'render-transcript.py', 'commit-msg')",
+   "literal": "('scripts/agentware', 'scripts/hooks', '.claude', 'steering', 'AGENTS.md', 'CLAUDE.md', 'agentware.sh', 'session-start.sh', 'log-stop.sh', 'log-prompt.sh', 'log-tool.sh', 'log-subagent.sh', 'retrieval-state.sh', 'codex-stream.py', 'render-transcript.py', 'commit-msg', 'python.sh')",
    "legacy_sites": [
     "scripts/agentware_legacy.py"
    ],
    "status": "resolved",
    "follow_up": "task 69",
+   "reason": "scripts/hooks/python.sh is new, and every hook runs it, so its bare name is refused too. The monolith's names are unchanged.",
    "lib_sites": [
     "scripts/agentware_lib/ops/plangraph.py"
    ]

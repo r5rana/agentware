@@ -116,6 +116,12 @@ class G1HardenTest(unittest.TestCase):
         self.assertTrue(self.m._target_hits_kernel(tilde),
                         "a ~-rooted package path must be refused (expanduser)")
 
+    def test_g1harden_the_python_finder_is_fenced_by_its_bare_name(self):
+        self.assertTrue(os.path.isfile(
+            os.path.join(self.repo, "scripts", "hooks", "python.sh")))
+        self.assertTrue(self.m._pref_hits_kernel("edit python.sh"),
+                        "every hook runs python.sh, so its bare name is refused too")
+
     # --- g1: text scan (path-shaped tokens vs prose basenames) --------------
     def test_g1harden_path_shaped_token_in_text_refused(self):
         self.assertTrue(
