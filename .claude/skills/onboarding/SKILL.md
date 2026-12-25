@@ -65,7 +65,12 @@ command -v jq                          # needed only by ./agentware.sh
 - **Python fails** → stop. It prints how to install Python; NEVER continue
   without it. A missing `python3` command alone is fine on Windows: `python` or
   `py` is used instead.
-- **Git or the runtime is missing** → tell the user what to install.
+- **Git is missing** → tell the user how to install it.
+- **Neither runtime answers** → check `ls ~/.local/bin/claude*` before calling
+  Claude Code missing: its Windows installer can leave that folder off PATH. If
+  it is there, the shortcuts and the loop still cannot find it, so offer to add
+  this line to `~/.bashrc` (`~/.zshrc` for zsh):
+  `export PATH="$HOME/.local/bin:$PATH"`. Otherwise tell the user what to install.
 - **Only `jq` is missing** → onboarding can go on, but say that the loop will not
   start until it is installed (`brew install jq`, `sudo apt install jq`, or on
   Windows `winget install -e --id jqlang.jq`).

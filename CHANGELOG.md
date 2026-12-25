@@ -146,7 +146,8 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
   replace shortcuts you already have, delete the `# >>> agentware aliases >>>`
   block from your shell startup file and repeat onboarding step 7c.
 - **Onboarding checks Git, Python, the runtime and `jq` first.** The loop needs
-  `jq`, which Git for Windows does not include.
+  `jq`, which Git for Windows does not include. If Claude Code is installed but
+  not on PATH, onboarding says so and offers the line that fixes it.
 - **Missing prerequisites were silent.** Session start now warns when Python does
   not work, or when the configured knowledge folder is missing or its logs cannot
   be written, and `agentware.sh` stops before a run it could not check.
