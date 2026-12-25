@@ -189,12 +189,13 @@ class TestCallers(_Case):
         self.assertNotIn("AGENTWARE_WARNING", out)
 
     def test_the_loop_stops_before_it_starts(self):
-        script = 'LOOP_LIB_DIR="%s/scripts/loop"; DRY_RUN=true; ' \
-                 '. "$LOOP_LIB_DIR/preflight.sh"; echo went-on' % REPO_ROOT
-        proc = self.run_bash(["-c", script], [self.stubs(jq=REAL)] + self.tools,
-                             AW_PYTHON_MISSING="1")
+        """The real script, which needs Python before it reaches preflight.sh."""
+        proc = self.run_bash([REPO_ROOT + "/agentware.sh", "some-feature", "--dry-run"],
+                             [self.stubs(jq=REAL)] + self.tools,
+                             AW_PYTHON_MISSING="1", AGENTWARE_KNOWLEDGE_DIR=self.kdir)
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("needs Python 3", proc.stdout)
+        self.assertNotIn("run onboarding first", proc.stdout)
 
 
 if __name__ == "__main__":
