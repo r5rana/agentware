@@ -14,6 +14,8 @@
 # candidate is run once, and the winner is exported as AW_PYTHON so that child
 # processes (a session start runs the CLI several times) do not probe again.
 #
+# Sourcing it on Windows also makes `jq` write plain line ends; see the end.
+#
 # Same contract as common.sh when sourced: silent, and never a failing status.
 
 # aw_is_windows — Git Bash. Older Git for Windows reports `msys`, newer `cygwin`.
@@ -76,5 +78,13 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   if aw_find_python; then exec "$AW_PYTHON" "$@"; fi
   aw_python_advice >&2
   exit 127
+fi
+
+# jq.exe ends every line with CR LF unless it gets -b. The probe fails when there
+# is no jq, so that `command -v jq` still says so, and on jq 1.6 or older, which
+# rejects -b and is left as it was. Below the block above, because the CLI starts
+# through it and never calls jq.
+if aw_is_windows && command jq -b -n 1 </dev/null >/dev/null 2>&1; then
+  jq() { command jq -b "$@"; }
 fi
 :

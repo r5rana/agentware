@@ -97,6 +97,10 @@ tagged release yet, so everything shipped so far sits under `[Unreleased]`.
   `tick --install-schedule` wrote a file that nothing reads and said "installed".
   They now refuse with exit code 2 and write nothing. memfor does not support
   scheduling on Windows yet, and onboarding no longer offers it there.
+- **`jq` put Windows line endings into the logs.** `jq.exe` ends every line with a
+  carriage return, which reached `logs/metrics.jsonl` and `live.jsonl`. The hooks
+  and the loop now ask it for plain ones, which needs jq 1.7 or newer; an older jq
+  works as before.
 - **The test suite now runs on Windows.** Most failures were tests that assumed
   Linux or macOS. They also uncovered backslash paths in three places: the periodic
   checkup counted its own reports as new work, and the personal-data scan, the
