@@ -22,6 +22,7 @@ AGENTWARE_NESTED_UNITTEST. stdlib-only (INV-6).
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -128,10 +129,29 @@ def _dream_launchd_plist_path():
                         "%s.plist" % DREAM_LAUNCHD_LABEL)
 
 
+def _refuse_without_crontab():
+    """True, after one line on stderr, when nothing here could run a schedule.
+
+    Windows, or a Linux without cron: the install would write a file that nothing
+    ever reads and still report success. Windows is refused whatever the lookup
+    finds: it also accepts a script in the current folder, and even a real crontab
+    could not run the line, which holds a Windows path. Not asked under the test
+    guard, which means "do not activate" and so needs no crontab."""
+    if (sys.platform == "darwin"
+            or (sys.platform != "win32" and shutil.which("crontab"))
+            or os.environ.get("AGENTWARE_NESTED_UNITTEST") == "1"):
+        return False
+    sys.stderr.write("agentware: nothing was scheduled — %s.\n" % (
+        "memfor does not support scheduling on Windows yet" if sys.platform == "win32"
+        else "this needs the `crontab` command, which is not on PATH"))
+    return True
+
+
 def _dream_install_schedule(kdir, as_json):
     """Install the nightly schedule into the operator's HOME (opt-in). Requires
     dream ON + a configured schedule. macOS -> launchd plist; else -> crontab
-    fragment. Fully non-interactive; writes ONLY under HOME."""
+    fragment, refused when there is no crontab. Fully non-interactive; writes ONLY
+    under HOME."""
     if routing.resolve_dream() != "1":
         sys.stderr.write("agentware: dream is OFF — enable it first "
                          "(`scripts/agentware config --set-dream on`).\n")
@@ -140,6 +160,8 @@ def _dream_install_schedule(kdir, as_json):
     if not schedule:
         sys.stderr.write("agentware: no dream schedule configured "
                          "(`scripts/agentware config --set-dream-schedule HH:MM`).\n")
+        return 2
+    if _refuse_without_crontab():
         return 2
     cli = _dream_cli_path()
     log_path = _dream_scheduler_log_path()
@@ -262,6 +284,7 @@ _EXPORTS = [
     "_dream_launchd_plist",
     "_dream_cron_line",
     "_dream_launchd_plist_path",
+    "_refuse_without_crontab",
     "_dream_install_schedule",
     "_dream_uninstall_schedule",
 ]

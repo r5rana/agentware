@@ -5766,7 +5766,8 @@
         "_dream_launchd_plist_path",
         "_dream_schedule_hm",
         "_dream_scheduler_log_path",
-        "_dream_uninstall_schedule"
+        "_dream_uninstall_schedule",
+        "_refuse_without_crontab"
       ],
       "depended_on_by": [
         "agentware_lib.features.dream",

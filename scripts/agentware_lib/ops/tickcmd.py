@@ -27,8 +27,8 @@ Does NOT own: what the tick RUNS (the updater cadence, self-heal and heartbeat)
 launchd label and cron line -> features.dreamsched; the update apply path ->
 features.pkgapply.
 Layer deps: ops -> core (config, paths) and ops -> features (dreamsched for the
-shared nice-level, pkgupdater for the heartbeat and the lock-status word this
-guard reports). The ops->features direction is the SAME edge the monolith had --
+shared nice-level and the missing-crontab refusal, pkgupdater for the heartbeat and
+the lock-status word this guard reports). The ops->features direction is the SAME edge the monolith had --
 `tick` schedules what `update` does -- and is declared rather than hidden.
 Fan-in: 0 (see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
@@ -44,7 +44,10 @@ import time
 
 from agentware_lib.core.config import require_knowledge_dir, resolve_knowledge_dir
 from agentware_lib.core.paths import REPO_ROOT
-from agentware_lib.features.dreamsched import DREAM_NICE
+from agentware_lib.features.dreamsched import (
+    DREAM_NICE,
+    _refuse_without_crontab,
+)
 from agentware_lib.features.pkgupdater import (
     _pkg_emit_heartbeat,
     _pkg_lock_status_word,
@@ -181,12 +184,15 @@ def _tick_any_job_enabled(jobs=None):
 def _tick_install_schedule(kdir, as_json, jobs=None):
     """Install the shared 30-min tick into the operator's HOME (opt-in). macOS ->
     launchd StartInterval plist; else -> crontab */30 fragment. REFUSES when NO
-    job is enabled (mirrors _dream_install_schedule). Fully non-interactive; writes
-    ONLY under HOME; best-effort activation skipped under the test guard."""
+    job is enabled or there is no crontab (mirrors _dream_install_schedule). Fully
+    non-interactive; writes ONLY under HOME; best-effort activation skipped under
+    the test guard."""
     if not _tick_any_job_enabled(jobs):
         sys.stderr.write("agentware: no tick job is enabled — nothing to schedule "
                          "(enable one, e.g. `scripts/agentware config "
                          "--set-updater on`).\n")
+        return 2
+    if _refuse_without_crontab():
         return 2
     cli = _tick_cli_path()
     log_path = _tick_scheduler_log_path()
