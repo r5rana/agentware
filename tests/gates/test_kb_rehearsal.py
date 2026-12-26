@@ -23,7 +23,7 @@ Everything runs in a temp directory. The real tree, the operator's config and
 the live knowledge base are never read.
 """
 
-from tests._paths import TESTS_DIR
+from tests._paths import CAN_SYMLINK, HAS_MODE_BITS, TESTS_DIR
 
 import json
 import os
@@ -43,7 +43,7 @@ import _kb_rehearsal as reh  # noqa: E402
 
 def _write(path, text, mode=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     if mode is not None:
         os.chmod(path, mode)
@@ -56,7 +56,8 @@ def _tree(root):
     _write(os.path.join(root, "learnings", "b.md"), "---\nid: b\n---\nbody B\n")
     _write(os.path.join(root, "logs", "run.sh"), "#!/bin/sh\ntrue\n", mode=0o755)
     os.makedirs(os.path.join(root, "work", "empty-feature"), exist_ok=True)
-    os.symlink("learnings/a.md", os.path.join(root, "latest.md"))
+    if CAN_SYMLINK:
+        os.symlink("learnings/a.md", os.path.join(root, "latest.md"))
     return root
 
 
@@ -72,7 +73,8 @@ class ManifestShapeTest(unittest.TestCase):
     def test_every_node_kind_is_recorded_under_a_relative_key(self):
         self.assertEqual(self.man["MAIN.md"]["kind"], "file")
         self.assertEqual(self.man["learnings"]["kind"], "dir")
-        self.assertEqual(self.man["latest.md"]["kind"], "symlink")
+        if CAN_SYMLINK:
+            self.assertEqual(self.man["latest.md"]["kind"], "symlink")
         self.assertNotIn(self.root, " ".join(self.man))
 
     def test_an_empty_directory_is_a_row_of_its_own(self):
@@ -82,15 +84,18 @@ class ManifestShapeTest(unittest.TestCase):
 
     def test_a_file_record_carries_content_mode_and_size(self):
         row = self.man["logs/run.sh"]
-        self.assertEqual(row["mode"], "0755")
+        if HAS_MODE_BITS:
+            self.assertEqual(row["mode"], "0755")
         self.assertEqual(row["size"], len("#!/bin/sh\ntrue\n"))
         self.assertEqual(len(row["sha256"]), 64)
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_a_symlink_records_its_target_and_is_never_followed(self):
         row = self.man["latest.md"]
         self.assertEqual(row["target"], "learnings/a.md")
         self.assertNotIn("sha256", row)
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_a_dangling_symlink_is_a_record_not_a_crash(self):
         os.symlink("nowhere.md", os.path.join(self.root, "broken.md"))
         man = reh.capture(self.root)
@@ -146,18 +151,21 @@ class LossClassTest(unittest.TestCase):
         os.rmdir(os.path.join(self.root, "work", "empty-feature"))
         self.assertEqual(self._delta()["removed"], ["work/empty-feature"])
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_a_lost_executable_bit_is_changed(self):
         os.chmod(os.path.join(self.root, "logs", "run.sh"), 0o644)
         delta = self._delta()
         self.assertEqual(delta["changed"]["logs/run.sh"],
                          ["mode: '0755' -> '0644'"])
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_a_retargeted_symlink_is_changed(self):
         link = os.path.join(self.root, "latest.md")
         os.remove(link)
         os.symlink("learnings/b.md", link)
         self.assertIn("target:", self._delta()["changed"]["latest.md"][0])
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_a_symlink_is_unchanged_when_only_its_target_changes(self):
         """Following the link would attribute the target's edit to the link."""
         _write(os.path.join(self.root, "learnings", "a.md"), "rewritten\n")

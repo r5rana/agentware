@@ -3,6 +3,8 @@
 by provenance; split --force-shadow / --force-conflict. Hermetic, stdlib-only.
 """
 
+from tests._paths import CAN_SYMLINK
+
 import json
 import os
 import shutil
@@ -230,6 +232,7 @@ class SkillAdjudicateTest(unittest.TestCase):
         self.assertFalse(self._cache("helper"))
 
     # --- root-symlink KB dir must be refused on approve (S1) -------------
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_approve_root_symlink_kb_dir_refused(self):
         # A KB skill dir that is ITSELF a symlink: reconcile BLOCKs it; --approve
         # must ALSO refuse (copytree derefs a root symlink, so the guard must run
@@ -247,6 +250,7 @@ class SkillAdjudicateTest(unittest.TestCase):
         self.assertFalse(self._cache("evil"))
 
     # --- symlink-tampered owned cache dir must be removed (S2) -----------
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlink_tampered_owned_dir_removed_on_reject_uninstall(self):
         self._mk("helper")
         self._run(); self._run("--approve", "helper")
@@ -260,6 +264,7 @@ class SkillAdjudicateTest(unittest.TestCase):
         self.assertFalse(os.path.lexists(cache_path),
                          "a symlink-tampered owned dir must be unlinked, not left invocable")
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlink_tampered_owned_dir_removed_on_reconcile(self):
         self._mk("helper")
         self._run(); self._run("--approve", "helper")
@@ -362,6 +367,7 @@ class SkillAdjudicateTest(unittest.TestCase):
         self.assertNotIn("authored_by", out_j)
         self.assertIn("helper", out_t)  # the (validated) name is still shown
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_skill_add_source_symlink_refused(self):
         src = os.path.join(self.root, "extsrc")
         os.makedirs(src)

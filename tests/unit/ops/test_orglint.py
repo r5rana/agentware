@@ -38,7 +38,7 @@ Hermetic: a scratch org tree per test in a tempdir, AGENTWARE_ORG_ROOT scoped an
 restored, stdlib unittest only.
 """
 
-from tests._paths import TESTS_DIR
+from tests._paths import CAN_DENY_READ, TESTS_DIR
 
 import json
 import os
@@ -263,9 +263,9 @@ class SharedRootTest(OrgLintCase):
         _write(os.path.join(self.shared, "deep", "note.md"), "<<<<<<< HEAD\n")
         _lint_shared_root(self.root, self.err)
         self.assertEqual(self.rules(), ["O6"])
-        self.assertEqual(self.errors[0]["file"], os.path.join("shared", "deep",
-                                                              "note.md"))
+        self.assertEqual(self.errors[0]["file"], "shared/deep/note.md")
 
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_shared_blob_is_skipped_not_raised(self):
         locked = _write(os.path.join(self.shared, "locked.md"), "<<<<<<< HEAD\n")
         _write(os.path.join(self.shared, "readable.md"), "<<<<<<< HEAD\n")
@@ -367,6 +367,7 @@ class FleetSinkTest(OrgLintCase):
         _lint_fleet_sinks(self.teams, ["alpha", "beta"], self.err)
         self.assertEqual(self.errors, [])
 
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_sink_is_skipped_not_raised(self):
         locked = self._sink("{ nope")
         os.chmod(locked, 0)

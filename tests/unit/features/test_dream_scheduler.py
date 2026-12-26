@@ -20,7 +20,7 @@ class DreamSchedulerTests(unittest.TestCase, _GuardedEnv):
         build_synthetic_kb(self.kdir)
         self.home = tempfile.mkdtemp(prefix="agentware-dream-home-")
         self.addCleanup(shutil.rmtree, self.home, True)
-        os.environ["HOME"] = self.home
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self.home
         os.environ["AGENTWARE_DREAM"] = "1"
         os.environ["AGENTWARE_DREAM_SCHEDULE"] = "03:30"
         # HOME_CONFIG/CONFIG_PATHS are frozen at import (expanduser at load time),
@@ -284,8 +284,20 @@ class GuardedEnvLeavesNothingBehindTest(unittest.TestCase):
         would still match. What cannot be faked is that the restored config
         directory still exists -- the guard `rmtree`s its own temp dir, so a
         restored path under it is provably dead.
+
+        The starting config lives in a folder this test creates: a fresh home has
+        no `~/.agentware`, which would look just like a deleted one.
         """
         mod = load_cli()
+        home = tempfile.mkdtemp(prefix="agentware-dream-owner-")
+        self.addCleanup(shutil.rmtree, home, True)
+        saved = (mod.HOME_CONFIG, mod.CONFIG_PATHS)
+
+        def _restore():
+            mod.HOME_CONFIG, mod.CONFIG_PATHS = saved
+        self.addCleanup(_restore)
+        cfg = os.path.join(home, "config.env")
+        mod.HOME_CONFIG, mod.CONFIG_PATHS = cfg, (cfg,)
         self._run_one("test_install_requires_dream_on")
         self.assertTrue(os.path.isdir(os.path.dirname(mod.HOME_CONFIG)),
                         "HOME_CONFIG restored to a deleted directory: %s"

@@ -41,6 +41,9 @@ if os.path.join(REPO, "scripts") not in sys.path:
 import agentware_lib.ops.kbgit as kbgit  # noqa: E402
 import agentware_lib.ops.kbpull as kbpull  # noqa: E402
 
+#: Absolute on every platform: on Windows `/kb` has no drive.
+KB = os.path.abspath("/kb")
+
 
 def _have_git():
     try:
@@ -127,26 +130,26 @@ class GitPrimitivesTest(SeamRestoringTest):
         """`--ff-only` is the whole safety property: real divergence is the
         push/rebase path's business, and a merge commit here would rewrite the
         KB's history behind the operator's back."""
-        kbpull.git_pull_ff("/kb")
+        kbpull.git_pull_ff(KB)
         _t, argv, _kw = self.calls[0]
         self.assertEqual(argv, ("pull", "--ff-only"))
 
     def test_pull_ff_never_prompts_for_credentials(self):
-        kbpull.git_pull_ff("/kb")
+        kbpull.git_pull_ff(KB)
         _t, _argv, kw = self.calls[0]
         self.assertEqual(kw["env"]["GIT_TERMINAL_PROMPT"], "0")
 
     def test_fetch_is_quiet_and_read_only(self):
         """A fetch updates only the remote-tracking refs, which is what makes
         it safe for a read-only `update --check` and a SessionStart nudge."""
-        kbpull.git_fetch("/kb")
+        kbpull.git_fetch(KB)
         _t, argv, kw = self.calls[0]
         self.assertEqual(argv, ("fetch", "--quiet"))
         self.assertEqual(kw["env"]["GIT_TERMINAL_PROMPT"], "0")
 
     def test_the_environment_is_a_copy_not_a_mutation_of_os_environ(self):
         before = os.environ.get("GIT_TERMINAL_PROMPT")
-        kbpull.git_fetch("/kb")
+        kbpull.git_fetch(KB)
         self.assertEqual(os.environ.get("GIT_TERMINAL_PROMPT"), before)
 
 
@@ -161,17 +164,17 @@ class PullPreconditionsTest(SeamRestoringTest):
         kbpull.git_is_clean = lambda t: True
 
     def test_all_three_met_returns_true_and_prints_nothing(self):
-        ok, out, err = _capture(kbpull._pull_preconditions, "/kb")
+        ok, out, err = _capture(kbpull._pull_preconditions, KB)
         self.assertTrue(ok)
         self.assertEqual((out, err), ("", ""))
 
     def test_a_non_work_tree_is_reported_first(self):
         kbpull.git_is_work_tree = lambda t: False
         kbpull.git_has_upstream = _raiser("upstream probe on a non-work-tree")
-        ok, out, _err = _capture(kbpull._pull_preconditions, "/kb")
+        ok, out, _err = _capture(kbpull._pull_preconditions, KB)
         self.assertFalse(ok)
-        self.assertEqual(out, "kb-git pull: /kb is not a git work tree — "
-                              "skipping pull (local-only).\n")
+        self.assertEqual(out, "kb-git pull: %s is not a git work tree — "
+                              "skipping pull (local-only).\n" % KB)
 
     def test_a_missing_upstream_wins_over_a_dirty_tree(self):
         """ORDER, on a fixture where BOTH are false: "you have no remote to
@@ -179,14 +182,14 @@ class PullPreconditionsTest(SeamRestoringTest):
         sends the operator to commit work that still cannot be pulled onto."""
         kbpull.git_has_upstream = lambda t: False
         kbpull.git_is_clean = lambda t: False
-        ok, out, _err = _capture(kbpull._pull_preconditions, "/kb")
+        ok, out, _err = _capture(kbpull._pull_preconditions, KB)
         self.assertFalse(ok)
         self.assertIn("no upstream tracking branch", out)
         self.assertNotIn("uncommitted", out)
 
     def test_a_dirty_tree_is_the_last_guard(self):
         kbpull.git_is_clean = lambda t: False
-        ok, out, _err = _capture(kbpull._pull_preconditions, "/kb")
+        ok, out, _err = _capture(kbpull._pull_preconditions, KB)
         self.assertFalse(ok)
         self.assertIn("work tree has uncommitted changes", out)
         self.assertIn("never pulling onto uncommitted writes", out)
@@ -194,7 +197,7 @@ class PullPreconditionsTest(SeamRestoringTest):
     def test_the_clean_check_is_not_reached_without_an_upstream(self):
         kbpull.git_has_upstream = lambda t: False
         kbpull.git_is_clean = _raiser("clean probe without an upstream")
-        self.assertFalse(_capture(kbpull._pull_preconditions, "/kb")[0])
+        self.assertFalse(_capture(kbpull._pull_preconditions, KB)[0])
 
     def test_every_notice_goes_to_stdout_not_stderr(self):
         """An unmet precondition is a graceful skip, not an error: the loop
@@ -202,7 +205,7 @@ class PullPreconditionsTest(SeamRestoringTest):
         failure in every transcript."""
         for seam in ("git_is_work_tree", "git_has_upstream", "git_is_clean"):
             setattr(kbpull, seam, lambda t: False)
-            _ok, out, err = _capture(kbpull._pull_preconditions, "/kb")
+            _ok, out, err = _capture(kbpull._pull_preconditions, KB)
             self.assertEqual(err, "")
             self.assertTrue(out)
             setattr(kbpull, seam, lambda t: True)
@@ -218,43 +221,43 @@ class EntryFilesChangedTest(SeamRestoringTest):
 
     def test_a_changed_entry_file_returns_true(self):
         self._diff(0, ["learnings/alpha.md"])
-        self.assertTrue(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertTrue(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_a_git_error_conservatively_returns_true(self):
         """UNKNOWN must mean rebuild: a stale index silently under-reports the
         KB, and the cost of a needless rebuild is a few hundred milliseconds."""
         self._diff(1, [])
-        self.assertTrue(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertTrue(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_a_non_markdown_change_returns_false(self):
         self._diff(0, ["learnings/notes.txt", "README.md"])
-        self.assertFalse(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertFalse(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_a_file_outside_the_knowledge_subdirs_returns_false(self):
         self._diff(0, ["work/260813-x/plan.md"])
-        self.assertFalse(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertFalse(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_a_roster_change_alone_returns_false(self):
         """Rosters are DERIVED. Rebuilding because a derived file changed would
         make every pull that carried one trigger a rebuild of itself."""
         self._diff(0, ["learnings/index.md"])
-        self.assertFalse(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertFalse(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_quoted_paths_are_unquoted_before_classification(self):
         """git quotes a path containing unusual bytes; leaving the quotes on
         would push the subdir out of position and drop a real entry change."""
         self._diff(0, ['"learnings/wéird.md"'])
-        self.assertTrue(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertTrue(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_one_entry_among_many_non_entries_still_returns_true(self):
         self._diff(0, ["README.md", "logs/x.log", "learnings/alpha.md"])
-        self.assertTrue(kbpull._kb_entry_files_changed("/kb", "a", "b"))
+        self.assertTrue(kbpull._kb_entry_files_changed(KB, "a", "b"))
 
     def test_the_two_refs_are_compared_as_a_range(self):
         seen = []
         kbpull._git = lambda t, *a, **k: (seen.append(a)
                                           or _CP(returncode=0, stdout=""))
-        kbpull._kb_entry_files_changed("/kb", "OLD", "NEW")
+        kbpull._kb_entry_files_changed(KB, "OLD", "NEW")
         self.assertEqual(seen, [("diff", "--name-only", "OLD..NEW")])
 
 
@@ -270,34 +273,34 @@ class RebuildAfterPullTest(SeamRestoringTest):
 
     def test_a_head_that_did_not_advance_does_no_work(self):
         kbpull._kb_entry_files_changed = _raiser("diff on a non-advancing pull")
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "aaa", "aaa"))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "aaa", "aaa"))
 
     def test_a_falsy_ref_on_either_side_does_no_work(self):
         kbpull._kb_entry_files_changed = _raiser("diff on an unknown head")
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "", "bbb"))
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "aaa", None))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "", "bbb"))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "aaa", None))
 
     def test_no_entry_file_changed_skips_the_rebuild(self):
         kbpull._kb_entry_files_changed = lambda t, a, b: False
         kbpull.rebuild_kb = _raiser("rebuild with no entry change")
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "aaa", "bbb"))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "aaa", "bbb"))
 
     def test_a_clean_rebuild_returns_true(self):
-        self.assertTrue(kbpull._rebuild_kb_after_pull("/kb", "aaa", "bbb"))
+        self.assertTrue(kbpull._rebuild_kb_after_pull(KB, "aaa", "bbb"))
 
     def test_a_raising_rebuild_is_swallowed(self):
         """The contract is NEVER RAISES: a reconciliation that breaks the sync
         it follows is worse than the staleness it fixes."""
         kbpull.rebuild_kb = _raiser("rebuild")
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "aaa", "bbb"))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "aaa", "bbb"))
 
     def test_rebuild_errors_return_false_without_raising(self):
         kbpull.rebuild_kb = lambda t: ({"entries": []}, {}, ["bad fm"])
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "aaa", "bbb"))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "aaa", "bbb"))
 
     def test_a_none_data_result_returns_false(self):
         kbpull.rebuild_kb = lambda t: (None, {}, [])
-        self.assertFalse(kbpull._rebuild_kb_after_pull("/kb", "aaa", "bbb"))
+        self.assertFalse(kbpull._rebuild_kb_after_pull(KB, "aaa", "bbb"))
 
     def test_quarantined_entries_are_reported_loudly_on_stderr(self):
         """`rebuild_kb` DROPS a malformed / duplicate-id entry instead of
@@ -305,7 +308,7 @@ class RebuildAfterPullTest(SeamRestoringTest):
         and the entry is simply unrecallable with nobody told."""
         kbpull.build_index_from_frontmatter = lambda t: (
             {"entries": []}, ["learnings/dup.md: duplicate id"])
-        rv, _out, err = _capture(kbpull._rebuild_kb_after_pull, "/kb", "a", "b")
+        rv, _out, err = _capture(kbpull._rebuild_kb_after_pull, KB, "a", "b")
         self.assertTrue(rv)
         self.assertIn("1 pulled entry QUARANTINED", err)
         self.assertIn("learnings/dup.md", err)
@@ -313,14 +316,14 @@ class RebuildAfterPullTest(SeamRestoringTest):
     def test_the_quarantine_warning_pluralizes(self):
         kbpull.build_index_from_frontmatter = lambda t: (
             {"entries": []}, ["a.md: x", "b.md: y"])
-        _rv, _out, err = _capture(kbpull._rebuild_kb_after_pull, "/kb", "a", "b")
+        _rv, _out, err = _capture(kbpull._rebuild_kb_after_pull, KB, "a", "b")
         self.assertIn("2 pulled entries QUARANTINED", err)
 
     def test_a_raising_quarantine_probe_still_returns_true(self):
         """The rebuild ALREADY succeeded at that point; failing the return here
         would report a successful reconciliation as a skipped one."""
         kbpull.build_index_from_frontmatter = _raiser("quarantine re-derive")
-        self.assertTrue(kbpull._rebuild_kb_after_pull("/kb", "aaa", "bbb"))
+        self.assertTrue(kbpull._rebuild_kb_after_pull(KB, "aaa", "bbb"))
 
 
 class SkillReconcileAfterPullTest(SeamRestoringTest):
@@ -349,23 +352,23 @@ class SkillReconcileAfterPullTest(SeamRestoringTest):
 
     def test_a_successful_reconcile_returns_true(self):
         self._install()
-        self.assertTrue(kbpull._skill_reconcile_after_pull("/kb"))
+        self.assertTrue(kbpull._skill_reconcile_after_pull(KB))
 
     def test_the_knowledge_dir_is_forwarded_to_the_reconciler(self):
         seen = []
         self._install(reconcile=lambda k, l, c: seen.append(k))
-        kbpull._skill_reconcile_after_pull("/kb")
-        self.assertEqual(seen, ["/kb"])
+        kbpull._skill_reconcile_after_pull(KB)
+        self.assertEqual(seen, [KB])
 
     def test_a_raising_reconcile_is_swallowed(self):
         self._install(reconcile=_raiser("skill reconcile"))
-        self.assertFalse(kbpull._skill_reconcile_after_pull("/kb"))
+        self.assertFalse(kbpull._skill_reconcile_after_pull(KB))
 
     def test_a_lock_that_cannot_be_taken_is_swallowed(self):
         """Two agents pulling at once must not turn a contended lock into a
         failed pull."""
         self._install(lock=_raiser("skill sync lock"))
-        self.assertFalse(kbpull._skill_reconcile_after_pull("/kb"))
+        self.assertFalse(kbpull._skill_reconcile_after_pull(KB))
 
 
 class CmdKbGitPullTest(SeamRestoringTest):
@@ -385,13 +388,13 @@ class CmdKbGitPullTest(SeamRestoringTest):
         kbpull._pull_preconditions = lambda t: seen.append(t) or False
         self.assertEqual(
             _capture(kbpull.cmd_kb_git_pull, _Args(path="~/kb"))[0], 0)
-        self.assertEqual(seen, [os.path.expanduser("~/kb")])
+        self.assertEqual(seen, [os.path.abspath(os.path.expanduser("~/kb"))])
 
     def test_an_explicit_path_bypasses_the_resolver(self):
         kbpull.require_knowledge_dir = _raiser("resolver reached despite --path")
         kbpull._pull_preconditions = lambda t: False
         self.assertEqual(
-            _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))[0], 0)
+            _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))[0], 0)
 
     def test_no_path_uses_the_resolved_knowledge_dir(self):
         seen = []
@@ -410,30 +413,30 @@ class CmdKbGitPullTest(SeamRestoringTest):
         kbpull._pull_preconditions = lambda t: False
         kbpull.git_pull_ff = _raiser("fetch on an unmet precondition")
         self.assertEqual(
-            _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))[0], 0)
+            _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))[0], 0)
 
     def test_a_failed_fetch_is_a_graceful_skip_naming_the_first_line(self):
         kbpull.git_pull_ff = lambda t: _CP(
             returncode=1, stderr="fatal: could not read\nhint: check\n")
-        rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(rc, 0)
         self.assertIn("skipped — fatal: could not read (offline or diverged",
                       out)
 
     def test_a_failed_fetch_with_no_stderr_names_the_step(self):
         kbpull.git_pull_ff = lambda t: _CP(returncode=1, stderr="")
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertIn("skipped — fetch failed", out)
 
     def test_a_failed_fetch_with_blank_stderr_names_the_step(self):
         kbpull.git_pull_ff = lambda t: _CP(returncode=1, stderr="  \n \n")
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertIn("skipped — fetch failed", out)
 
     def test_a_failed_fetch_skips_leading_blank_lines(self):
         kbpull.git_pull_ff = lambda t: _CP(returncode=1,
                                            stderr="\n\nreal first\n")
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertIn("skipped — real first", out)
 
     def test_a_failed_fetch_does_not_reconcile(self):
@@ -442,32 +445,32 @@ class CmdKbGitPullTest(SeamRestoringTest):
         kbpull._skill_reconcile_after_pull = _raiser("skills after a failed "
                                                      "fetch")
         self.assertEqual(
-            _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))[0], 0)
+            _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))[0], 0)
 
     def test_the_summary_is_the_first_line_of_stdout(self):
         kbpull.git_pull_ff = lambda t: _CP(
             returncode=0, stdout="Updating aaa..bbb\nFast-forward\n")
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(out, "kb-git pull: Updating aaa..bbb\n")
 
     def test_an_empty_stdout_falls_back_to_up_to_date(self):
         kbpull.git_pull_ff = lambda t: _CP(returncode=0, stdout="")
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(out, "kb-git pull: up to date\n")
 
     def test_a_blank_stdout_falls_back_to_up_to_date(self):
         kbpull.git_pull_ff = lambda t: _CP(returncode=0, stdout=" \n\t\n")
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(out, "kb-git pull: up to date\n")
 
     def test_a_rebuild_that_ran_is_appended_to_the_summary(self):
         kbpull._rebuild_kb_after_pull = lambda t, b, a: True
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(out, "kb-git pull: Already up to date. "
                               "(index rebuilt from pulled frontmatter)\n")
 
     def test_a_rebuild_that_did_not_run_appends_nothing(self):
-        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(out, "kb-git pull: Already up to date.\n")
 
     def test_the_head_is_read_before_and_after_the_fetch(self):
@@ -478,7 +481,7 @@ class CmdKbGitPullTest(SeamRestoringTest):
         kbpull._git_head = lambda t: order.append("head") or "aaa"
         kbpull.git_pull_ff = lambda t: (order.append("pull")
                                         or _CP(returncode=0, stdout="ok\n"))
-        _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(order, ["head", "pull", "head"])
 
     def test_the_skills_reconcile_runs_even_when_no_rebuild_was_needed(self):
@@ -486,12 +489,12 @@ class CmdKbGitPullTest(SeamRestoringTest):
         whether or not any knowledge entry changed."""
         seen = []
         kbpull._skill_reconcile_after_pull = lambda k: seen.append(k) or True
-        _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
-        self.assertEqual(seen, ["/kb"])
+        _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
+        self.assertEqual(seen, [KB])
 
     def test_a_failing_skills_reconcile_does_not_change_the_result(self):
         kbpull._skill_reconcile_after_pull = lambda k: False
-        rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path="/kb"))
+        rc, out, _err = _capture(kbpull.cmd_kb_git_pull, _Args(path=KB))
         self.assertEqual(rc, 0)
         self.assertIn("Already up to date.", out)
 

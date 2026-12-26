@@ -86,7 +86,7 @@ _KERNEL_PATH_TOKENS = (
     # R-CAP-03 fencing "hooks". These are exactly the files under scripts/hooks/.
     "session-start.sh", "log-stop.sh", "log-prompt.sh", "log-tool.sh",
     "log-subagent.sh", "retrieval-state.sh", "codex-stream.py",
-    "render-transcript.py", "commit-msg",
+    "render-transcript.py", "commit-msg", "python.sh",
 )
 
 
@@ -94,7 +94,7 @@ _KERNEL_PATH_TOKENS = (
 _PLAN_TARGET_SECTION_RE = re.compile(r"^##\s+Target\s+packages\s*$", re.IGNORECASE | re.MULTILINE)
 
 
-_PLAN_TARGET_PATH_RE = re.compile(r"^\s*-\s+(~[/\\]|/)\S")
+_PLAN_TARGET_PATH_RE = re.compile(r"^\s*-\s+(~[/\\]|/|[A-Za-z]:[/\\])\S")
 
 
 def plan_target_dirs(text):

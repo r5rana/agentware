@@ -15,7 +15,7 @@
 #
 # Sets: FEATURE, KDIR, DOCS_DIR, STATE_DIR, MAX_ITERATIONS, MAX_PROMOTE_RETRIES,
 #       AGENT, SKIP_PRE, SKIP_POST, DRY_RUN, VALIDATE, NO_STREAM,
-#       EXTRA_{PRE,MAIN,POST}_PROMPT.
+#       EXTRA_{PRE,MAIN,POST}_PROMPT; AW_PYTHON (from hooks/python.sh, for spawn.sh).
 
 if [[ "$1" == "--help" ]] || [[ "$1" == "-h" ]]; then
   usage
@@ -35,6 +35,16 @@ shift
 if [[ ! "$FEATURE" =~ ^(auto/)?[a-zA-Z0-9_-]+$ ]]; then
   echo "Error: invalid feature name '$FEATURE'"
   echo "Feature names may contain only letters, digits, dashes, and underscores ([a-zA-Z0-9_-]), with at most one optional 'auto/' prefix for workorders."
+  exit 1
+fi
+
+# Python 3 is always required, and checked HERE because the next step already
+# needs it: without it the knowledge dir would look unconfigured. The loop's gates
+# also run scripts/agentware, and several read "it did not run" as a pass.
+# shellcheck source=../hooks/python.sh
+source "$LOOP_LIB_DIR/../hooks/python.sh"
+if ! aw_find_python; then
+  echo "Error: $(aw_python_advice)"
   exit 1
 fi
 

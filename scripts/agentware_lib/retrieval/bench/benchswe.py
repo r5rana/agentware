@@ -168,7 +168,7 @@ def swe_score_task(task_dir, post_edit_repo_path):
                 _cmd,
                 cwd=scratch,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                universal_newlines=True, timeout=120)
+                universal_newlines=True, encoding="utf-8", errors="replace", timeout=120)
             passed = proc.returncode == 0
             output = proc.stdout
         except subprocess.TimeoutExpired:
@@ -402,7 +402,7 @@ def _run_swe_task(suite_dir, task_id, seed, arm):
             proc = subprocess.run(
                 agent_cmd, cwd=scratch_repo,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                universal_newlines=True,
+                universal_newlines=True, encoding="utf-8", errors="replace",
                 timeout=meta.get("timeout", 120),
                 env=env)
             turns = 1

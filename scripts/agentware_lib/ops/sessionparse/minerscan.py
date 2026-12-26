@@ -457,7 +457,7 @@ def _transcript_mine(kdir, backfill=False, session_cap=None):
                 os.path.join(kdir, PREFER_QUEUE_ARCHIVE_REL))
             out_lines = _mine_new_lines(cands, seen)
             if out_lines:                          # APPEND before the state write
-                with open(qpath, "a", encoding="utf-8") as qf:
+                with open(qpath, "a", encoding="utf-8", newline="\n") as qf:
                     qf.write("\n".join(out_lines) + "\n")
             _mine_advance_state(state, read)
             _transcript_prune_tally(tally)

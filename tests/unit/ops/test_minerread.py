@@ -85,7 +85,7 @@ class _KbBase(unittest.TestCase):
         # synthetic sid can never resolve to the operator's real transcripts.
         self.home = tempfile.mkdtemp(prefix="aw_mread_home_")
         self.addCleanup(shutil.rmtree, self.home, True)
-        p = mock.patch.dict(os.environ, {"HOME": self.home})
+        p = mock.patch.dict(os.environ, {"HOME": self.home, "USERPROFILE": self.home})
         p.start()
         self.addCleanup(p.stop)
 

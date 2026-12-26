@@ -10,6 +10,8 @@ key material is a format-valid throwaway blob (never a real operator key).
 Runner: python3 -m unittest tests.unit.core.test_pkg_trust_anchor -v
 """
 
+from tests._paths import CAN_SYMLINK, HAS_MODE_BITS
+
 import base64
 import os
 import shutil
@@ -121,12 +123,14 @@ class TrustAnchorTestCase(unittest.TestCase):
         with self.assertRaises(self.mod._PkgStateError):
             self.mod._pkg_pin_publisher_key("p", "bogus-type", self.key_a)
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_signers_file_is_0600(self):
         import stat as _s
         self.mod._pkg_pin_publisher_key("p", "ssh-ed25519", self.key_a)
         self.assertEqual(_s.S_IMODE(os.lstat(self.signers_path()).st_mode), 0o600)
 
     # --- fail-closed integrity ---------------------------------------------
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlinked_signers_refused(self):
         self.mod._pkg_secure_home()
         victim = os.path.join(self.home, "victim")

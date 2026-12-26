@@ -7,6 +7,8 @@ autocommit. The fix serializes to a temp file in the same directory, fsyncs, and
 os.replace()s onto index.json — atomic on a single filesystem. Stdlib only.
 """
 
+from tests._paths import HAS_MODE_BITS
+
 import ast
 import glob
 import inspect
@@ -14,14 +16,23 @@ import json
 import os
 import shutil
 import stat
+import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
 try:
-    from tests._fixtures import load_cli, build_synthetic_kb
+    from tests._fixtures import REPO_ROOT, load_cli, build_synthetic_kb
 except ImportError:  # discover -s tests puts tests/ on sys.path
-    from _fixtures import load_cli, build_synthetic_kb
+    from _fixtures import REPO_ROOT, load_cli, build_synthetic_kb
+
+if os.path.join(REPO_ROOT, "scripts") not in sys.path:
+    sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
+
+import agentware_lib.core.filelock as filelock  # noqa: E402
+import agentware_lib.knowledge.index.indexread as indexread  # noqa: E402
+import agentware_lib.knowledge.index.indexwrite as indexwrite  # noqa: E402
 
 
 class AtomicSaveTests(unittest.TestCase):
@@ -88,6 +99,66 @@ class AtomicSaveTests(unittest.TestCase):
         self.assertEqual(self._tmps(), [],
                          "a failed save must not leak a temp file")
 
+    def _save_with_blocked_replace(self, failures, waits):
+        """save_index while the first `failures` replaces are refused: attempts."""
+        real, attempts = os.replace, []
+
+        def replace(src, dst):
+            attempts.append(dst)
+            if len(attempts) <= failures:
+                raise PermissionError(13, "Access is denied")
+            real(src, dst)
+
+        data, _ = self.mod.load_index(self.kdir)
+        data["entries"][0]["summary"] = "after a blocked replace"
+        with mock.patch.object(filelock, "BUSY_WAITS", waits), \
+                mock.patch.object(filelock.time, "sleep"), \
+                mock.patch.object(indexwrite.os, "replace", replace):
+            try:
+                self.mod.save_index(self.kdir, data)
+            except PermissionError:
+                return len(attempts), "raised"
+        return len(attempts), "saved"
+
+    def test_a_briefly_blocked_replace_is_retried(self):
+        self.assertEqual(self._save_with_blocked_replace(2, (0, 0, 0)), (3, "saved"))
+        with open(self.index, encoding="utf-8") as f:
+            self.assertIn("after a blocked replace", f.read())
+
+    def test_a_replace_that_stays_blocked_raises_and_leaks_nothing(self):
+        self.assertEqual(self._save_with_blocked_replace(99, (0, 0)), (3, "raised"))
+        self.assertEqual(self._tmps(), [])
+
+    def test_posix_does_not_retry_a_refused_replace(self):
+        self.assertEqual(self._save_with_blocked_replace(1, ()), (1, "raised"))
+
+    def _load_while_refused(self, refusals, waits):
+        """load_index while the first `refusals` opens fail: (attempts, outcome)."""
+        real, attempts = open, []
+
+        def refusing_open(path, *args, **kwargs):
+            attempts.append(path)
+            if len(attempts) <= refusals:
+                raise PermissionError(13, "Permission denied")
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(filelock, "BUSY_WAITS", waits), \
+                mock.patch.object(filelock.time, "sleep"), \
+                mock.patch.object(indexread, "open", refusing_open, create=True):
+            try:
+                data, err = self.mod.load_index(self.kdir)
+            except PermissionError:
+                return len(attempts), "raised"
+        return len(attempts), "loaded" if data and err is None else err
+
+    def test_a_read_during_a_replace_waits_instead_of_crashing(self):
+        self.assertEqual(self._load_while_refused(2, (0, 0, 0)), (3, "loaded"))
+
+    def test_a_read_that_stays_refused_raises(self):
+        self.assertEqual(self._load_while_refused(99, (0, 0)), (3, "raised"))
+        self.assertEqual(self._load_while_refused(1, ()), (1, "raised"))
+
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_preserves_existing_file_mode(self):
         os.chmod(self.index, 0o600)
         data, _ = self.mod.load_index(self.kdir)

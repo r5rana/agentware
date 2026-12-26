@@ -82,7 +82,7 @@ def _graph_ledger_append(kdir, name, record):
     path = _graph_ledger_path(kdir, name)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         pass
@@ -131,7 +131,7 @@ def _graph_emit_metric(kdir, record):
     path = os.path.join(kdir, "logs", "metrics.jsonl")
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         pass

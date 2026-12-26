@@ -365,6 +365,7 @@ def _plannew_context_seed(args):
     return plansanitize._sanitize_context_block(context_raw), None
 
 
+@planedit.plan_writer
 def cmd_plan_new(args):
     kdir = config.require_knowledge_dir()
     if not kdir:

@@ -74,20 +74,31 @@ def _finish_curation_write(kdir, data, eid, title, category, rel_path,
     block. On an add error the file is removed best-effort (an unlink that
     itself fails leaves the index untouched, which is the safe half) and the
     error is RETURNED for the caller to print, since the two handlers own their
-    own stderr prefix. On success the index is saved, still inside the caller's
+    own stderr prefix. A save that RAISES removes the file too, then re-raises: an
+    unindexed file left behind makes the operator's retry refuse as a duplicate.
+    On success the index is saved, still inside the caller's
     lock: a save outside it could lose a concurrent update, which is the whole
     reason the lock spans load->save.
     """
     entry, add_err = index._do_add(kdir, data, eid, title, category, rel_path,
                                    tag_list, summary, created)
     if add_err is not None:
-        try:
-            os.remove(abs_path)
-        except OSError:
-            pass
+        _discard(abs_path)
         return None, add_err
-    index.save_index(kdir, data)
+    try:
+        index.save_index(kdir, data)
+    except Exception:
+        _discard(abs_path)
+        raise
     return entry, None
+
+
+def _discard(abs_path):
+    """Remove a just-written entry file, best-effort."""
+    try:
+        os.remove(abs_path)
+    except OSError:
+        pass
 
 
 def _emit_curation_entry(entry, eid, abs_path, fmt, key, label):

@@ -29,7 +29,7 @@ def _run(cwd, *args):
     """Run a git command in `cwd`, raising on failure (test setup must succeed)."""
     return subprocess.run(["git", "-C", cwd] + list(args),
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          text=True, check=True)
+                          encoding="utf-8", check=True)
 def _init_repo(path, with_commit=True):
     """Initialize a git repo at `path` with deterministic identity + branch."""
     os.makedirs(path, exist_ok=True)

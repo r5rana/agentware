@@ -12,6 +12,8 @@ from tests.unit.ops._kb_git_support import (  # noqa: F401
     build_synthetic_kb, load_cli, os, run_cli, shutil, tempfile, types,
     unittest)
 
+from unittest import mock
+
 
 @unittest.skipUnless(HAVE_GIT, "git not available")
 class KbGitDetectionTest(unittest.TestCase):
@@ -234,6 +236,12 @@ class KbGitPullTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="agentware-test-kbpull-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
+        # A pull reconciles skills: keep that off the operator's own lockfile.
+        env = mock.patch.dict(os.environ, {
+            "AGENTWARE_SKILLS_LOCK_PATH": self._mk("skills.lock.json"),
+            "AGENTWARE_SKILLS_HARNESS_DIR": self._mk("harness-skills")})
+        env.start()
+        self.addCleanup(env.stop)
         self.cli = load_cli()
 
     def _mk(self, name):

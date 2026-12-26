@@ -191,7 +191,7 @@ def owned_paths(tree):
             for name in files:
                 if not name.endswith(".py"):
                     continue
-                rel = os.path.relpath(os.path.join(dirpath, name), tree)
+                rel = os.path.relpath(os.path.join(dirpath, name), tree).replace(os.sep, "/")
                 out.append(rel.replace(os.sep, "/"))
     return sorted(out)
 
@@ -301,7 +301,7 @@ def lib_modules(tree):
                     mod = ast.parse(fh.read())
             except (OSError, UnicodeDecodeError, SyntaxError):
                 continue
-            yield os.path.relpath(path, tree), mod
+            yield os.path.relpath(path, tree).replace(os.sep, "/"), mod
 
 
 def find_marker_table(tree):

@@ -32,6 +32,8 @@ Stdlib `unittest` only; every KB is a throwaway tempdir (R-LOC-03).
 Runner:  python3 -m unittest tests.unit.ops.test_premisecheck -v
 """
 
+from tests._paths import CAN_DENY_READ
+
 import json
 import os
 import unittest
@@ -205,7 +207,7 @@ class EvalCheckPathTest(_KBCase):
         self.assertEqual(self._v("path exists MAIN.md", kdir=None)["verdict"],
                          "uncheckable")
 
-    @unittest.skipIf(os.geteuid() == 0, "root bypasses permission bits")
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_ancestor_is_uncheckable_in_every_mode(self):
         # THE row this whole tri-state exists for. os.path.exists maps
         # PermissionError to False, which would report `path exists` as
@@ -286,7 +288,7 @@ class PremisePathStateTest(_KBCase):
             PC._premise_path_state(os.path.join(self.kdir, "MAIN.md", "x")),
             "absent")
 
-    @unittest.skipIf(os.geteuid() == 0, "root bypasses permission bits")
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_a_permission_error_is_error_and_not_absent(self):
         hidden = os.path.join(self.kdir, "hidden")
         _write(os.path.join(hidden, "t.md"), "x\n")

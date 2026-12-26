@@ -201,7 +201,7 @@ def _tick_install_schedule(kdir, as_json, jobs=None):
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
     except OSError as exc:
         sys.stderr.write("agentware: could not write tick schedule %s: %s\n"

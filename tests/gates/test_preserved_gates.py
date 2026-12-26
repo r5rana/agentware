@@ -8,6 +8,8 @@ runs real `unittest` discovery.
 Stdlib `unittest` only. Never touches the real knowledge base.
 """
 
+from tests._paths import HAS_MODE_BITS
+
 from tests.gates._preserved_gates_support import (  # noqa: F401
     FIXTURE, FIXTURE_FAMILIES, REPO, ScopeIndex, check_destination,
     collect_node_ids, load_fixture, load_node_ids, os, reachable_symbols,
@@ -60,6 +62,7 @@ class AssetGateTest(unittest.TestCase):
         self.assertIn("MISSING executable: scripts/hooks/commit-msg",
                       self.unsatisfied().values())
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_dropping_the_executable_bit_reddens(self):
         """Mode 0644 is the failure task 25 warns about: eleven `-x` guards in
         the orchestrator FAIL OPEN, so nothing else turns red."""

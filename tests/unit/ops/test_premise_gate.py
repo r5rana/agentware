@@ -11,6 +11,8 @@ control). Stdlib `unittest` only; every KB is a throwaway tempdir (R-LOC-03).
 Runner:  python3 -m unittest tests.unit.ops.test_premise_gate -v
 """
 
+from tests._paths import CAN_DENY_READ
+
 import json
 import os
 import shutil
@@ -346,7 +348,7 @@ class TestVerb(PremiseKB):
 
     def test_no_premises_is_noop_exit_zero(self):
         path = os.path.join(self.kdir, "trivial.md")
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write("# Plan — trivial\n\n## Tasks\n\n- ⬜ **1** x\n"
                     "  *Verify:* y\n")
         code, data, _, _ = self.verify(path)
@@ -499,6 +501,7 @@ class TestReviewFixes(PremiseKB):
 
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0,
                      "root bypasses permission checks")
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_unreadable_path_is_uncheckable_not_falsified(self):
         # A permission error on an ancestor must yield uncheckable, not a false
         # 'falsified' (os.path.exists would swallow it to False).

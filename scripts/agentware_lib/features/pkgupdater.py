@@ -241,7 +241,7 @@ def _pkg_emit_heartbeat(kdir):
                "updater": resolve_updater()}
         logs = os.path.join(kdir, "logs")
         os.makedirs(logs, exist_ok=True)
-        with open(os.path.join(logs, "metrics.jsonl"), "a", encoding="utf-8") as f:
+        with open(os.path.join(logs, "metrics.jsonl"), "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
     except (OSError, _PkgStateError):
         # _pkg_version() falls back to _pkg_state_read().get("last_applied_version"),

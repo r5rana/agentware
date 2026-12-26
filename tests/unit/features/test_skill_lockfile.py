@@ -8,6 +8,8 @@ Grounds the trust-boundary primitives (feature 260713-p4-skills-two-tier):
 - _skill_tree_sha256 stable, order-independent, mode-aware, symlink-refusing.
 """
 
+from tests._paths import CAN_SYMLINK, HAS_MODE_BITS
+
 import os
 import stat
 import sys
@@ -128,6 +130,7 @@ class SkillLockfileTest(unittest.TestCase):
             f.write("hi!")
         self.assertNotEqual(h1, self.cli._skill_tree_sha256(a))
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_hash_changes_on_mode_flip(self):
         a = os.path.join(self.tmp, "a")
         self._mk_tree(a, {"SKILL.md": "hi", "run.sh": "echo hi"})
@@ -138,6 +141,7 @@ class SkillLockfileTest(unittest.TestCase):
         h2 = self.cli._skill_tree_sha256(a)
         self.assertNotEqual(h1, h2, "a 0644->0755 mode flip MUST change the hash")
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_hash_refuses_symlinked_file(self):
         a = os.path.join(self.tmp, "a")
         self._mk_tree(a, {"SKILL.md": "hi"})
@@ -149,6 +153,7 @@ class SkillLockfileTest(unittest.TestCase):
             self.cli._skill_tree_sha256(a)
         self.assertEqual(self.cli._skill_tree_link(a), "creds")
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_hash_refuses_symlinked_dir(self):
         a = os.path.join(self.tmp, "a")
         self._mk_tree(a, {"SKILL.md": "hi"})

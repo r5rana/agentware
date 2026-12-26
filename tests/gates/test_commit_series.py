@@ -49,7 +49,7 @@ class _Sandbox(object):
         self.env.update({"GIT_CONFIG_GLOBAL": os.devnull,
                          "GIT_CONFIG_SYSTEM": os.devnull,
                          "GIT_CONFIG_NOSYSTEM": "1",
-                         "HOME": self.root})
+                         "HOME": self.root, "USERPROFILE": self.root})
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", NAME)
         self.git("config", "user.email", EMAIL)

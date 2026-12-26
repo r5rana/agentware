@@ -395,7 +395,7 @@ def cmd_learn(args):
              "created": created, "summary": args.summary},
             kdir, author=author, source=src)
         os.makedirs(learnings_dir(kdir), exist_ok=True)
-        with open(abs_path, "w", encoding="utf-8") as f:
+        with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(_render_learning(fm, body))
 
         entry, add_err = _finish_curation_write(
@@ -471,7 +471,7 @@ def cmd_decide(args):
              "created": created, "summary": args.summary},
             kdir, author=author, source=frontmatter.DEFAULT_ENTRY_SOURCE)
         os.makedirs(index.decisions_dir(kdir), exist_ok=True)
-        with open(abs_path, "w", encoding="utf-8") as f:
+        with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(curation._render_learning(fm, body, back_label="Decisions"))
 
         entry, add_err = _finish_curation_write(

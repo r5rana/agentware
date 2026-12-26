@@ -27,6 +27,8 @@ AND method (pitfall g).
 Runner: python3 -m unittest tests.gates.test_g1harden -v
 """
 
+from tests._paths import CAN_SYMLINK
+
 import importlib.machinery
 import importlib.util
 import os
@@ -79,6 +81,7 @@ class G1HardenTest(unittest.TestCase):
         self.assertTrue(self.m._target_hits_kernel(variant),
                         "case-variant of REPO_ROOT must be refused (casefold)")
 
+    @unittest.skipIf(os.name == "nt", "normcase folds case on Windows")
     def test_g1harden_normcase_would_not_have_closed_the_case_class(self):
         # Documents WHY .casefold() is mandatory: on posix os.path.normcase is a
         # no-op, so a normcase-based compare would MISS the case variant. This is
@@ -90,6 +93,7 @@ class G1HardenTest(unittest.TestCase):
                          "casefold must fold the case so the guard fires")
 
     # --- g1: symlink + traversal + tilde (token-free) -----------------------
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_g1harden_symlink_into_package_refused(self):
         tmp = tempfile.mkdtemp(prefix="g1harden-link-")
         self.addCleanup(shutil.rmtree, tmp, True)
@@ -111,6 +115,12 @@ class G1HardenTest(unittest.TestCase):
         tilde = "~/" + os.path.relpath(self.repo, home)
         self.assertTrue(self.m._target_hits_kernel(tilde),
                         "a ~-rooted package path must be refused (expanduser)")
+
+    def test_g1harden_the_python_finder_is_fenced_by_its_bare_name(self):
+        self.assertTrue(os.path.isfile(
+            os.path.join(self.repo, "scripts", "hooks", "python.sh")))
+        self.assertTrue(self.m._pref_hits_kernel("edit python.sh"),
+                        "every hook runs python.sh, so its bare name is refused too")
 
     # --- g1: text scan (path-shaped tokens vs prose basenames) --------------
     def test_g1harden_path_shaped_token_in_text_refused(self):
@@ -183,6 +193,24 @@ class G1HardenTest(unittest.TestCase):
         self.assertFalse(
             self.m._text_hits_kernel_path("see " + outside),
             "a `..`-traversal resolving OUTSIDE the package must still emit")
+
+    def test_g1harden_text_backslash_paths_refused(self):
+        for text in ("scripts\\agentware", "edit .claude\\settings.json now",
+                     "foo\\AGENTS.md", "(scripts\\hooks)"):
+            with self.subTest(text=text):
+                self.assertTrue(self.m._text_hits_kernel_path(text))
+        for text in ("logs\\a.log", "..\\definitely-not-the-package-xyz\\n.md",
+                     "product-steering\\n.md", "C:\\other\\notes.md",
+                     "https://example.com/a", "12:30"):
+            with self.subTest(text=text):
+                self.assertFalse(self.m._text_hits_kernel_path(text))
+
+    @unittest.skipUnless(os.name == "nt", "a drive path is only absolute there")
+    def test_g1harden_text_drive_path_into_repo_refused(self):
+        docs = os.path.join(self.repo, "docs", "x.md")
+        for text in (docs, docs.replace("\\", "/"), "(%s)" % docs, "a," + docs):
+            with self.subTest(text=text):
+                self.assertTrue(self.m._text_hits_kernel_path(text))
 
     def test_g1harden_text_tokenizer_punctuation_robust(self):
         # Trailing sentence punctuation and wrapping brackets must not defeat the

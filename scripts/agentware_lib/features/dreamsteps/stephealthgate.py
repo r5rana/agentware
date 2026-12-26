@@ -118,7 +118,7 @@ def _dream_hg_check_cron(kdir, fixes, issues):
     expected_line = dreamsched._dream_cron_line(routing.resolve_dream_schedule(), cli_path)
     try:
         cron_out = subprocess.run(
-            ["crontab", "-l"], capture_output=True, text=True, check=False)
+            ["crontab", "-l"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         if cron_out.returncode == 0:
             needs_install = False
             if "agentware" not in cron_out.stdout:

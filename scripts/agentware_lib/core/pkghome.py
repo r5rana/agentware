@@ -28,7 +28,7 @@ agentware_lib.features.trustcmd; the update channel (task 41) and the release
 preflight (task 42), which consume this module rather than extend it.
 
 Layer deps: core -> core only (agentware_lib.core.config, reached by ATTRIBUTE
-so the suite's HOME_CONFIG patch is seen) plus
+so the suite's HOME_CONFIG patch is seen, and core.filelock) plus
 stdlib os/stat/tempfile. Nothing above core is imported.
 Fan-in: 0 at landing; grows to 2 with tasks 41-42 (see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
@@ -41,6 +41,7 @@ import stat
 import tempfile
 
 import agentware_lib.core.config as config
+import agentware_lib.core.filelock as filelock
 
 
 ALLOWED_SIGNERS_NAME = "allowed_signers"
@@ -110,9 +111,9 @@ def _pkg_secure_atomic_write(path, text, mode=0o600):
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(tmp, flags, mode)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-        os.replace(tmp, path)
+        filelock.retry_busy(os.replace, tmp, path)
     except BaseException:
         try:
             os.remove(tmp)

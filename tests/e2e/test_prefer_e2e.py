@@ -61,7 +61,7 @@ def _hermetic_env(tmp_home, tmp_kb):
     the FIXTURE KB, never the operator's real one.
     """
     env = dict(os.environ)
-    env["HOME"] = tmp_home
+    env["HOME"] = env["USERPROFILE"] = tmp_home
     env["AGENTWARE_KNOWLEDGE_DIR"] = tmp_kb
     env.pop("AGENTWARE_KB_AUTOCOMMIT", None)
     env.pop("AGENTWARE_KB_PUSH", None)

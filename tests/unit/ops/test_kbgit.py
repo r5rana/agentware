@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = TESTS_DIR
 REPO = os.path.dirname(HERE)
@@ -377,12 +378,9 @@ class KbGitStatusCommandTest(unittest.TestCase):
         """`--path ~/kb` must resolve; the handler expanduser()s before use."""
         home = os.path.join(self.tmp, "home")
         os.makedirs(home)
-        saved = os.environ.get("HOME")
-        os.environ["HOME"] = home
-        if saved is None:
-            self.addCleanup(os.environ.pop, "HOME", None)
-        else:
-            self.addCleanup(os.environ.__setitem__, "HOME", saved)
+        fake = mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home})
+        fake.start()
+        self.addCleanup(fake.stop)
         rc, out, _err = _capture(kbgit.cmd_kb_git_status,
                                  _Args(path="~", format="text"))
         self.assertEqual(rc, 0)

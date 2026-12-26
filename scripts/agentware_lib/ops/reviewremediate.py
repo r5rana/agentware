@@ -49,6 +49,7 @@ import os
 import subprocess
 import sys
 
+import agentware_lib.core.paths as paths
 from agentware_lib.core.paths import REPO_ROOT
 from agentware_lib.features.reviewagent import (
     REVIEW_AGENT_TIMEOUT,
@@ -98,7 +99,7 @@ def _review_subprocess_rc(cmd, cwd=None, timeout=None):
             cmd, cwd=cwd or REPO_ROOT,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True,
+            universal_newlines=True, encoding="utf-8", errors="replace",
             timeout=timeout or REVIEW_AGENT_TIMEOUT)
     except (subprocess.TimeoutExpired, OSError):
         return 1
@@ -112,7 +113,7 @@ def _review_run_gate_chain(regression_tests=None, cwd=None):
     THE seam hermetic tests monkeypatch — no test spawns the real gates. Bounded
     and deterministic; a spawn failure is a FAILED step (never a silent pass)."""
     cwd = cwd or REPO_ROOT
-    cli = os.path.join(cwd, "scripts", "agentware")
+    cli = paths.cli_argv(os.path.join(cwd, "scripts", "agentware"))
     steps = []
     modules = sorted({m for m in (_review_test_module(t)
                                   for t in (regression_tests or [])) if m})
@@ -120,9 +121,9 @@ def _review_run_gate_chain(regression_tests=None, cwd=None):
         code = _review_subprocess_rc(
             [sys.executable, "-m", "unittest", *modules], cwd)
         steps.append({"name": "tests", "ok": code == 0, "code": code})
-    code = _review_subprocess_rc([cli, "steering", "lint"], cwd)
+    code = _review_subprocess_rc(cli + ["steering", "lint"], cwd)
     steps.append({"name": "steering-lint", "ok": code == 0, "code": code})
-    code = _review_subprocess_rc([cli, "gate", "release"], cwd)
+    code = _review_subprocess_rc(cli + ["gate", "release"], cwd)
     steps.append({"name": "gate-release", "ok": code == 0, "code": code})
     return {"ok": all(s["ok"] for s in steps), "steps": steps}
 

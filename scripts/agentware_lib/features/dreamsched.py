@@ -156,7 +156,7 @@ def _dream_install_schedule(kdir, as_json):
         # Create the gitignored scheduler-log dir so the scheduler's first run
         # has a valid StandardOutPath/redirection target (launchd won't create it).
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
     except OSError as exc:
         sys.stderr.write("agentware: could not write schedule %s: %s\n" % (path, exc))

@@ -92,7 +92,7 @@ class R11TargetPackagesTestCase(unittest.TestCase):
 
     def _lint(self, plan_text, strict=False):
         path = os.path.join(self.tmp, "plan.md")
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(plan_text)
         args = ["plan", "lint", "--path", path, "--format", "json"]
         if strict:

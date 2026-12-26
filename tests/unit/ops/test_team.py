@@ -80,6 +80,7 @@ class _TeamCase(unittest.TestCase):
         self.org = os.path.join(self.root, "org")
         os.makedirs(self.org)
         self.config_writes = []
+        self._patch(config, "HOME_CONFIG", os.path.join(self.root, "config.env"))
         self._patch(config, "resolve_org_root", lambda: self.org)
         self._patch(config, "require_knowledge_dir", lambda: "")
         self._patch(config, "_set_config_value",

@@ -160,7 +160,7 @@ class CallSiteMutationTest(unittest.TestCase):
 
     def test_gate_lives_in_its_own_lib_not_the_hooks_lib(self):
         where = W.defined_in(W.loop_sources(REPO), "run_retrieval_quality_gate")
-        self.assertEqual(where, [os.path.join("scripts", "loop", "retrieval.sh")])
+        self.assertEqual(where, ["scripts/loop/retrieval.sh"])
 
     def test_gate_runs_before_the_worklog_scan(self):
         """Order matters: a specific ranking failure must be reported rather than

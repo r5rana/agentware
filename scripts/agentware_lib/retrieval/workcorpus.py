@@ -141,7 +141,7 @@ def _write_work_corpus_cache(kdir, digest, corpus):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         payload = {"version": WORK_CORPUS_CACHE_VERSION, "digest": digest,
                    "corpus": [[e, t] for (e, t) in corpus]}
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(payload, f, ensure_ascii=False)
             f.write("\n")
     except (OSError, TypeError):

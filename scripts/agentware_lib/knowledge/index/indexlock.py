@@ -4,15 +4,15 @@ Owns: the gitignored lockfile path helper (_index_lock_path) and the reentrant,
 thread-safe, cross-process critical section (_index_lock) that every mutating
 verb wraps around its whole `load_index -> mutate -> save_index`, plus the
 process-wide state it needs (_INDEX_LOCK_GUARD / _INDEX_LOCK_STATE) and the
-guarded `fcntl` import (_fcntl) that lets the whole thing degrade best-effort
-where flock is unavailable.
-Does NOT own: the atomic index writer (save_index) ->
-agentware_lib.knowledge.index.indexwrite; the READ primitives + the lockfile's
+guarded `fcntl` import (_fcntl, on Windows the msvcrt stand-in) that lets the
+whole thing degrade best-effort where neither is available.
+Does NOT own: the Windows stand-in for flock -> agentware_lib.core.filelock;
+the atomic index writer (save_index) -> agentware_lib.knowledge.index.indexwrite; the READ primitives + the lockfile's
 relative name (KB_INDEX_LOCK_REL lives with the rest of the KB layout in
 agentware_lib.core.kblayout, which also gitignores it) -> indexread / core;
 the rebuild orchestrators that TAKE this lock -> indexrebuild.
-Layer deps: knowledge -> core (module-level core.kblayout for KB_INDEX_LOCK_REL),
-all DOWNWARD. This module is a SINK of the index package: it imports no sibling,
+Layer deps: knowledge -> core (module-level core.kblayout for KB_INDEX_LOCK_REL
+and core.filelock for the Windows lock), all DOWNWARD. This module is a SINK of the index package: it imports no sibling,
 so it can never participate in an index-internal cycle.
 Fan-in: 1 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 
@@ -30,7 +30,8 @@ happened.
 
 ## The three properties, and why each is separately necessary
 
-  * cross-PROCESS via `fcntl.flock` — two agent processes on one host serialize;
+  * cross-PROCESS via `fcntl.flock` (`msvcrt.locking` on Windows) — two agent
+    processes on one host serialize;
   * cross-THREAD via a per-knowledge-dir `threading.RLock` — `flock` is per-OPEN-
     FILE-DESCRIPTION, so two threads in ONE process holding two different fds on
     the same file BOTH get the lock and neither blocks. The workflow harness and
@@ -42,7 +43,7 @@ happened.
     on a NEW fd and block on itself forever. A depth counter takes the flock only
     on the OUTERMOST acquisition.
 
-Degrades BEST-EFFORT: where `fcntl` is unavailable (Windows / a rare FS) or the
+Degrades BEST-EFFORT: where no OS lock is available (a rare FS) or the
 lockfile cannot be opened, the RLock still serializes threads and nothing raises.
 A lock-acquisition problem must never be the reason a knowledge write fails. The
 cross-HOST serialization point remains `git push` (out of scope here).
@@ -54,14 +55,16 @@ import contextlib
 import os
 import threading
 
+import agentware_lib.core.filelock as filelock
 from agentware_lib.core.kblayout import KB_INDEX_LOCK_REL
 
-# Guarded so a non-POSIX host still imports the package. `None` is the documented
-# degraded mode, checked explicitly at the one acquisition site below.
+# Guarded so a non-POSIX host still imports the package; Windows gets a stand-in
+# with the same names. `None` is the documented degraded mode, checked explicitly
+# at the one acquisition site below.
 try:
     import fcntl as _fcntl
-except ImportError:  # pragma: no cover - non-POSIX (Windows/rare FS)
-    _fcntl = None
+except ImportError:  # pragma: no cover - non-POSIX
+    _fcntl = filelock.windows_flock()
 
 # Process-wide, module-level state. `_INDEX_LOCK_GUARD` is a SHORT-HELD mutex over
 # the state MAP alone (get-or-create must be atomic, or two threads racing on a

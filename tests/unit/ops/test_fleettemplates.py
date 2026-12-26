@@ -37,7 +37,7 @@ The properties that matter, and why each is a way the split can be wrong:
 Hermetic: a scratch templates/ dir per test, stdlib unittest only.
 """
 
-from tests._paths import TESTS_DIR
+from tests._paths import CAN_DENY_READ, TESTS_DIR
 
 import os
 import shutil
@@ -310,6 +310,7 @@ class LintTemplatesTest(unittest.TestCase):
         self.assertEqual((res["errors"], res["warnings"], res["checked"]),
                          ([], [], 1))
 
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_template_is_COUNTED_and_failed(self):
         """`checked` is incremented before the open, so a directory the process
         cannot read reports "1 checked, 1 error" rather than the far more

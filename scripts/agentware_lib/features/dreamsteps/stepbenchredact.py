@@ -44,7 +44,7 @@ def _dream_step_bench_redact(kdir, dry_run):
         rows = _ledger._read_ledger(ledger)
         scorecard = os.path.join(os.path.dirname(ledger),
                                  os.path.basename(SCORECARD_REL))
-        with open(scorecard, "w", encoding="utf-8") as f:
+        with open(scorecard, "w", encoding="utf-8", newline="\n") as f:
             f.write(_scorecard.render_scorecard(rows))
     except OSError:
         pass

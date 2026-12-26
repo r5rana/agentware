@@ -123,7 +123,7 @@ def _synthesize_head_marker(tmpdir, repo_root=None):
         if os.path.isfile(src_marker):
             shutil.copy2(src_marker, dst_marker)
         else:
-            with open(dst_marker, "w", encoding="utf-8") as f:
+            with open(dst_marker, "w", encoding="utf-8", newline="\n") as f:
                 f.write("")
     except OSError:
         return False
@@ -265,7 +265,7 @@ def _ab_head_recall(head_path, kdir, strategy, top_k, as_of, gold_path):
         proc = subprocess.run(
             argv, cwd=REPO_ROOT,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True, env=env)
+            universal_newlines=True, encoding="utf-8", errors="replace", env=env)
     except OSError:
         return None
     if proc.returncode != 0:

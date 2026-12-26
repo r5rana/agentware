@@ -146,7 +146,8 @@ class CheckupE2ETests(unittest.TestCase):
         return rc, json.loads(out)
 
     def _report(self):
-        return open(os.path.join(self.kb, self.m.CHECKUP_REPORT_REL)).read()
+        return open(os.path.join(self.kb, self.m.CHECKUP_REPORT_REL),
+                    encoding="utf-8").read()
 
     def _workorders(self):
         return sorted(glob.glob(os.path.join(self.kb, "work", "auto", "*",
@@ -256,7 +257,7 @@ class CheckupE2ETests(unittest.TestCase):
     # --- (h) hook-execution ---------------------------------------------------
     def _hook_env(self, checkup):
         env = dict(os.environ)
-        env["HOME"] = self.home
+        env["HOME"] = env["USERPROFILE"] = self.home
         env["AGENTWARE_KNOWLEDGE_DIR"] = self.kb
         env["AGENTWARE_CHECKUP"] = checkup
         for k in ("AGENTWARE_KB_AUTOCOMMIT", "AGENTWARE_KB_PUSH",
@@ -312,7 +313,8 @@ class CheckupE2ETests(unittest.TestCase):
         self.assertEqual(summary["proposed"], [])
         self.assertEqual(summary["rejected"], 0)
         self.assertIn("insufficient data",
-                      open(os.path.join(empty, self.m.CHECKUP_REPORT_REL)).read())
+                      open(os.path.join(empty, self.m.CHECKUP_REPORT_REL),
+                    encoding="utf-8").read())
         self.assertEqual(
             glob.glob(os.path.join(empty, "work", "auto", "*", "plan.md")), [])
 

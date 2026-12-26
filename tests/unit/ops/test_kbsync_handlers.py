@@ -13,6 +13,9 @@ from tests.unit.ops._kbsync_support import (  # noqa: F401
     SeamRestoringTest, _Args, _CP, _capture, _raiser, index, kbgit, kbsync,
     os, staging, unittest)
 
+#: Absolute on every platform: on Windows `/kb` has no drive.
+KB = os.path.abspath("/kb")
+
 
 class ResolveSyncTargetTest(SeamRestoringTest):
     """`_resolve_sync_target` — the precondition chain the two write verbs
@@ -27,7 +30,7 @@ class ResolveSyncTargetTest(SeamRestoringTest):
     def test_an_explicit_path_is_absolutized_and_expanded(self):
         target, rc = kbsync._resolve_sync_target(_Args(path="~/kb"), "v", "s")
         self.assertEqual(rc, 0)
-        self.assertEqual(target, os.path.expanduser("~/kb"))
+        self.assertEqual(target, os.path.abspath(os.path.expanduser("~/kb")))
 
     def test_an_explicit_path_bypasses_the_resolver_entirely(self):
         class _Cfg(object):
@@ -35,8 +38,8 @@ class ResolveSyncTargetTest(SeamRestoringTest):
             def require_knowledge_dir():
                 raise AssertionError("resolver reached despite --path")
         kbsync.config = _Cfg()
-        target, _rc = kbsync._resolve_sync_target(_Args(path="/kb"), "v", "s")
-        self.assertEqual(target, "/kb")
+        target, _rc = kbsync._resolve_sync_target(_Args(path=KB), "v", "s")
+        self.assertEqual(target, KB)
 
     def test_no_path_falls_back_to_the_resolved_knowledge_dir(self):
         class _Cfg(object):
@@ -62,16 +65,16 @@ class ResolveSyncTargetTest(SeamRestoringTest):
     def test_a_non_work_tree_is_a_graceful_skip_with_the_verb_wording(self):
         kbgit.git_is_work_tree = lambda t: False
         (target, rc), out, _err = _capture(
-            kbsync._resolve_sync_target, _Args(path="/kb"),
+            kbsync._resolve_sync_target, _Args(path=KB),
             "kb-git merge-continue", "nothing to continue")
         self.assertEqual((target, rc), (None, 0))
-        self.assertEqual(out, "kb-git merge-continue: /kb is not a git work "
-                              "tree — nothing to continue (local-only).\n")
+        self.assertEqual(out, "kb-git merge-continue: %s is not a git work "
+                              "tree — nothing to continue (local-only).\n" % KB)
 
     def test_the_package_repo_is_refused_on_stderr_with_rc_one(self):
         kbgit.git_toplevel = lambda t: "/pkg/top"
         (target, rc), out, err = _capture(
-            kbsync._resolve_sync_target, _Args(path="/kb"), "kb-git push",
+            kbsync._resolve_sync_target, _Args(path=KB), "kb-git push",
             "skipping push")
         self.assertEqual((target, rc), (None, 1))
         self.assertEqual(out, "")
@@ -85,7 +88,7 @@ class ResolveSyncTargetTest(SeamRestoringTest):
         kbgit.git_toplevel = lambda t: "/pkg/top"
         kbgit.git_has_upstream = lambda t: False
         (target, rc), _out, err = _capture(
-            kbsync._resolve_sync_target, _Args(path="/kb"), "kb-git push",
+            kbsync._resolve_sync_target, _Args(path=KB), "kb-git push",
             "skipping push", require_upstream=True)
         self.assertEqual((target, rc), (None, 1))
         self.assertIn("refusing", err)
@@ -98,7 +101,7 @@ class ResolveSyncTargetTest(SeamRestoringTest):
         kbgit.git_is_work_tree = lambda t: False
         kbgit.git_toplevel = _raiser("toplevel probe on a non-work-tree")
         (target, rc), out, _err = _capture(
-            kbsync._resolve_sync_target, _Args(path="/kb"), "kb-git push",
+            kbsync._resolve_sync_target, _Args(path=KB), "kb-git push",
             "skipping push")
         self.assertEqual((target, rc), (None, 0))
         self.assertIn("not a git work tree", out)
@@ -107,20 +110,20 @@ class ResolveSyncTargetTest(SeamRestoringTest):
         """`top and pkg_top and top == pkg_top` — a None on either side must
         NOT match, or two unresolvable targets would be refused as each other."""
         kbgit.git_toplevel = lambda t: None
-        target, rc = kbsync._resolve_sync_target(_Args(path="/kb"), "v", "s")
-        self.assertEqual((target, rc), ("/kb", 0))
+        target, rc = kbsync._resolve_sync_target(_Args(path=KB), "v", "s")
+        self.assertEqual((target, rc), (KB, 0))
 
     def test_the_upstream_check_is_skipped_unless_requested(self):
         """merge-continue does NOT require an upstream: a paused rebase must be
         finishable on a repo whose remote has since gone away."""
         kbgit.git_has_upstream = _raiser("upstream probe without require")
-        target, rc = kbsync._resolve_sync_target(_Args(path="/kb"), "v", "s")
-        self.assertEqual((target, rc), ("/kb", 0))
+        target, rc = kbsync._resolve_sync_target(_Args(path=KB), "v", "s")
+        self.assertEqual((target, rc), (KB, 0))
 
     def test_a_missing_upstream_is_a_graceful_skip_when_requested(self):
         kbgit.git_has_upstream = lambda t: False
         (target, rc), out, _err = _capture(
-            kbsync._resolve_sync_target, _Args(path="/kb"), "kb-git push",
+            kbsync._resolve_sync_target, _Args(path=KB), "kb-git push",
             "skipping push", require_upstream=True)
         self.assertEqual((target, rc), (None, 0))
         self.assertIn("no upstream tracking branch", out)
@@ -161,14 +164,14 @@ class MergeContinueTest(SeamRestoringTest):
     def test_no_rebase_in_progress_is_a_fail_loud_no_op(self):
         staging.git_rebase_in_progress = lambda t: False
         staging.git_unmerged_paths = _raiser("unmerged read with no rebase")
-        self.assertEqual(kbsync.kb_git_merge_continue("/kb"),
+        self.assertEqual(kbsync.kb_git_merge_continue(KB),
                          (1, "no rebase in progress — nothing to continue"))
 
     def test_remaining_conflict_markers_refuse_without_aborting(self):
         """NOT continuing AND not aborting is the point: the partial prose
         merge is preserved for another reconciliation pass."""
         staging.file_has_conflict_markers = lambda p: True
-        rc, note = kbsync.kb_git_merge_continue("/kb")
+        rc, note = kbsync.kb_git_merge_continue(KB)
         self.assertEqual(rc, 1)
         self.assertIn("unresolved conflict markers remain in "
                       "learnings/alpha.md", note)
@@ -183,15 +186,15 @@ class MergeContinueTest(SeamRestoringTest):
         staging._is_derived_rel = lambda p: p == "index.json"
         staging.file_has_conflict_markers = _raiser("marker scan of a derived "
                                                     "file")
-        self.assertEqual(kbsync.kb_git_merge_continue("/kb")[0], 0)
+        self.assertEqual(kbsync.kb_git_merge_continue(KB)[0], 0)
 
     def test_the_reconciled_entry_files_are_staged_by_name(self):
-        kbsync.kb_git_merge_continue("/kb")
+        kbsync.kb_git_merge_continue(KB)
         self.assertEqual(self.calls[0], ("add", "--", "learnings/alpha.md"))
 
     def test_no_entry_files_unmerged_skips_the_add(self):
         staging.git_unmerged_paths = lambda t: []
-        kbsync.kb_git_merge_continue("/kb")
+        kbsync.kb_git_merge_continue(KB)
         self.assertEqual(self.calls, [("rebase", "--continue")])
 
     def test_a_failed_add_fails_loud_with_the_stderr(self):
@@ -201,7 +204,7 @@ class MergeContinueTest(SeamRestoringTest):
                 return _CP(returncode=1, stderr="fatal: pathspec\n")
             return _CP(returncode=0)
         kbsync._git = _git
-        rc, note = kbsync.kb_git_merge_continue("/kb")
+        rc, note = kbsync.kb_git_merge_continue(KB)
         self.assertEqual(rc, 1)
         self.assertEqual(note, "git add (entry files) failed: fatal: pathspec")
 
@@ -210,12 +213,12 @@ class MergeContinueTest(SeamRestoringTest):
         it with the canonical content derived from the merged entry union."""
         seen = []
         index.rebuild_kb = lambda t: seen.append(t) or ({}, {}, [])
-        kbsync.kb_git_merge_continue("/kb")
-        self.assertEqual(seen, ["/kb"])
+        kbsync.kb_git_merge_continue(KB)
+        self.assertEqual(seen, [KB])
 
     def test_a_rebuild_error_fails_loud(self):
         index.rebuild_kb = lambda t: ({}, {}, ["bad fm"])
-        rc, note = kbsync.kb_git_merge_continue("/kb")
+        rc, note = kbsync.kb_git_merge_continue(KB)
         self.assertEqual((rc, note),
                          (1, "rebuild after prose merge failed: bad fm"))
 
@@ -226,19 +229,19 @@ class MergeContinueTest(SeamRestoringTest):
         seen = []
         staging.kb_git_stage_scoped = lambda t, **k: (seen.append(k)
                                                       or (0, 1, []))
-        kbsync.kb_git_merge_continue("/kb")
+        kbsync.kb_git_merge_continue(KB)
         self.assertEqual(seen, [{"allow_derived": True}])
 
     def test_a_refused_derived_stage_fails_loud(self):
         staging.kb_git_stage_scoped = lambda t, **k: (1, 0, ["oversized"])
-        rc, note = kbsync.kb_git_merge_continue("/kb")
+        rc, note = kbsync.kb_git_merge_continue(KB)
         self.assertEqual((rc, note),
                          (1, "git add (derived) failed (scoped allowlist)"))
 
     def test_a_failing_gate_stops_before_the_push_and_leaves_the_rebase(self):
         kbsync.kb_nothing_lost_gate = lambda t, refs: (False, "would DROP y")
         staging.git_push = _raiser("push after a failed nothing-lost gate")
-        rc, note = kbsync.kb_git_merge_continue("/kb")
+        rc, note = kbsync.kb_git_merge_continue(KB)
         self.assertEqual((rc, note), (1, "would DROP y"))
         self.assertNotIn(("rebase", "--abort"), self.calls)
 
@@ -246,7 +249,7 @@ class MergeContinueTest(SeamRestoringTest):
         seen = []
         kbsync.kb_nothing_lost_gate = lambda t, refs: (seen.append(list(refs))
                                                        or (True, "ok"))
-        kbsync.kb_git_merge_continue("/kb")
+        kbsync.kb_git_merge_continue(KB)
         self.assertEqual(seen, [["ORIG_HEAD", "@{upstream}"]])
 
     def test_a_failed_continue_reports_the_first_stderr_line(self):
@@ -256,7 +259,7 @@ class MergeContinueTest(SeamRestoringTest):
                 return _CP(returncode=1, stderr="error: no changes\nhint\n")
             return _CP(returncode=0)
         kbsync._git = _git
-        self.assertEqual(kbsync.kb_git_merge_continue("/kb"),
+        self.assertEqual(kbsync.kb_git_merge_continue(KB),
                          (1, "rebase --continue failed: error: no changes"))
 
     def test_a_failed_continue_with_empty_stderr_names_the_step(self):
@@ -265,7 +268,7 @@ class MergeContinueTest(SeamRestoringTest):
             return _CP(returncode=1 if a[:1] == ("rebase",) else 0)
         kbsync._git = _git
         self.assertEqual(
-            kbsync.kb_git_merge_continue("/kb")[1],
+            kbsync.kb_git_merge_continue(KB)[1],
             "rebase --continue failed: rebase --continue failed")
 
     def test_a_failed_continue_with_blank_stderr_reports_nothing(self):
@@ -277,19 +280,19 @@ class MergeContinueTest(SeamRestoringTest):
                 return _CP(returncode=1, stderr=" \n\t\n")
             return _CP(returncode=0)
         kbsync._git = _git
-        self.assertEqual(kbsync.kb_git_merge_continue("/kb")[1],
+        self.assertEqual(kbsync.kb_git_merge_continue(KB)[1],
                          "rebase --continue failed: ")
 
     def test_a_rejected_push_after_a_prose_merge_fails_loud(self):
         """Unlike the push path, there is no retry sentinel here: the rebase is
         finished, so a rejection means a human decides what happens next."""
         staging.git_push = lambda t: _CP(returncode=1)
-        self.assertEqual(kbsync.kb_git_merge_continue("/kb"),
+        self.assertEqual(kbsync.kb_git_merge_continue(KB),
                          (1, "push rejected after prose merge (re-push race)"))
 
     def test_success(self):
         self.assertEqual(
-            kbsync.kb_git_merge_continue("/kb"),
+            kbsync.kb_git_merge_continue(KB),
             (0, "pushed (prose conflict reconciled; derived files rebuilt)"))
 
 
@@ -299,7 +302,7 @@ class CmdKbGitPushTest(SeamRestoringTest):
     def setUp(self):
         SeamRestoringTest.setUp(self)
         self.seen = []
-        kbsync._resolve_sync_target = lambda a, v, s, **k: ("/kb", 0)
+        kbsync._resolve_sync_target = lambda a, v, s, **k: (KB, 0)
         kbsync.kb_git_push_synced = lambda t, **k: (self.seen.append(k)
                                                     or (0, "pushed"))
 
@@ -315,19 +318,19 @@ class CmdKbGitPushTest(SeamRestoringTest):
         one resolver — so which of them passes the flag is the difference."""
         seen = []
         kbsync._resolve_sync_target = lambda a, v, s, **k: (seen.append((v, s, k))
-                                                            or ("/kb", 0))
-        _capture(kbsync.cmd_kb_git_push, _Args(path="/kb"))
+                                                            or (KB, 0))
+        _capture(kbsync.cmd_kb_git_push, _Args(path=KB))
         self.assertEqual(seen, [("kb-git push", "skipping push",
                                  {"require_upstream": True})])
 
     def test_the_flags_are_forwarded_to_the_synced_push(self):
         _capture(kbsync.cmd_kb_git_push,
-                 _Args(path="/kb", on_prose_conflict="pause", max_retries=7))
+                 _Args(path=KB, on_prose_conflict="pause", max_retries=7))
         self.assertEqual(self.seen,
                          [{"on_prose_conflict": "pause", "max_retries": 7}])
 
     def test_absent_flag_attributes_take_their_defaults(self):
-        _capture(kbsync.cmd_kb_git_push, _Args(path="/kb"))
+        _capture(kbsync.cmd_kb_git_push, _Args(path=KB))
         self.assertEqual(self.seen,
                          [{"on_prose_conflict": "abort", "max_retries": 3}])
 
@@ -335,7 +338,7 @@ class CmdKbGitPushTest(SeamRestoringTest):
         """`getattr(...) or 3`: an explicit 0 is falsy, and an unbounded-looking
         0 must not become "one attempt" by accident here — the flooring to a
         single attempt belongs to `kb_git_push_synced`, not to the flag."""
-        _capture(kbsync.cmd_kb_git_push, _Args(path="/kb", max_retries=0))
+        _capture(kbsync.cmd_kb_git_push, _Args(path=KB, max_retries=0))
         self.assertEqual(self.seen[0]["max_retries"], 3)
 
     def test_the_prose_pause_writes_paths_to_stdout_and_prose_to_stderr(self):
@@ -344,7 +347,7 @@ class CmdKbGitPushTest(SeamRestoringTest):
         file path."""
         kbsync.kb_git_push_synced = lambda t, **k: (
             3, "PROSE_CONFLICT\nlearnings/a.md\n\nlearnings/b.md")
-        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path="/kb"))
+        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path=KB))
         self.assertEqual(rc, 3)
         self.assertEqual(out, "learnings/a.md\nlearnings/b.md\n")
         self.assertIn("prose conflict in 2 entry file(s)", err)
@@ -352,19 +355,19 @@ class CmdKbGitPushTest(SeamRestoringTest):
 
     def test_an_rc_three_without_the_sentinel_takes_the_ordinary_tail(self):
         kbsync.kb_git_push_synced = lambda t, **k: (3, "something else")
-        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path="/kb"))
+        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path=KB))
         self.assertEqual(rc, 3)
         self.assertEqual(out, "")
         self.assertEqual(err, "kb-git push: something else\n")
 
     def test_rc_zero_goes_to_stdout(self):
-        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path="/kb"))
+        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path=KB))
         self.assertEqual((rc, err), (0, ""))
         self.assertEqual(out, "kb-git push: pushed\n")
 
     def test_a_non_zero_rc_goes_to_stderr(self):
         kbsync.kb_git_push_synced = lambda t, **k: (1, "failed loud")
-        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path="/kb"))
+        rc, out, err = _capture(kbsync.cmd_kb_git_push, _Args(path=KB))
         self.assertEqual((rc, out), (1, ""))
         self.assertEqual(err, "kb-git push: failed loud\n")
 
@@ -374,7 +377,7 @@ class CmdKbGitMergeContinueTest(SeamRestoringTest):
 
     def setUp(self):
         SeamRestoringTest.setUp(self)
-        kbsync._resolve_sync_target = lambda a, v, s, **k: ("/kb", 0)
+        kbsync._resolve_sync_target = lambda a, v, s, **k: (KB, 0)
         kbsync.kb_git_merge_continue = lambda t: (0, "pushed")
 
     def test_a_none_target_returns_the_resolver_rc_without_continuing(self):
@@ -391,21 +394,21 @@ class CmdKbGitMergeContinueTest(SeamRestoringTest):
         gone away, so this verb passes no `require_upstream`."""
         seen = []
         kbsync._resolve_sync_target = lambda a, v, s, **k: (seen.append((v, s, k))
-                                                            or ("/kb", 0))
-        _capture(kbsync.cmd_kb_git_merge_continue, _Args(path="/kb"))
+                                                            or (KB, 0))
+        _capture(kbsync.cmd_kb_git_merge_continue, _Args(path=KB))
         self.assertEqual(seen, [("kb-git merge-continue",
                                  "nothing to continue", {})])
 
     def test_rc_zero_goes_to_stdout(self):
         rc, out, err = _capture(kbsync.cmd_kb_git_merge_continue,
-                                _Args(path="/kb"))
+                                _Args(path=KB))
         self.assertEqual((rc, err), (0, ""))
         self.assertEqual(out, "kb-git merge-continue: pushed\n")
 
     def test_a_non_zero_rc_goes_to_stderr(self):
         kbsync.kb_git_merge_continue = lambda t: (1, "no rebase in progress")
         rc, out, err = _capture(kbsync.cmd_kb_git_merge_continue,
-                                _Args(path="/kb"))
+                                _Args(path=KB))
         self.assertEqual((rc, out), (1, ""))
         self.assertEqual(err, "kb-git merge-continue: no rebase in progress\n")
 

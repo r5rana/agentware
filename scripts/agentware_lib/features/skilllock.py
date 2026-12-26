@@ -288,7 +288,7 @@ def _skill_entry(kdir, name, tree_hash, status, verdict, findings):
         "verdict": verdict,
         "authored_by": _skill_author(kdir, name),
         "vetted_at": utc_now_iso(),
-        "source_rel": os.path.join("skills", name),
+        "source_rel": "skills/%s" % name,
         "reason": ("; ".join(findings)[:200] if findings else None),
     }
 

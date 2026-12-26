@@ -123,7 +123,7 @@ def _stamp_work_artifact(path, team, author):
             return False  # already correct (either layout) — idempotent no-op
         # Case 2: rewrite the stale team value in place, keep the layout.
         new_text = text[:m.start(2)] + team + text[m.end(2):]
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(new_text)
         return True
     # Case 3: no stamp — insert a line-start `> Team:` after the H1.
@@ -147,7 +147,7 @@ def _stamp_work_artifact(path, team, author):
     body_start = 0 if parts is None else len(parts[1]) + 2
     insert_at = _prose_stamp_insert_index(lines, body_start)
     new = lines[:insert_at] + [stamp.rstrip("\n")] + lines[insert_at:]
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(new))
     return True
 
@@ -200,12 +200,12 @@ def _ensure_work_frontmatter(path, team, origin="team"):
         # where the fence is not passed through verbatim, so it is spelled out
         # rather than inherited from the split.
         new = ["---"] + block + ["---"] + tail[1:]
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(new))
         return True
     # Case 3: no block — prepend a minimal one.
     fm = "---\nteam: %s\norigin: %s\n---\n" % (team, origin)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(fm + text)
     return True
 

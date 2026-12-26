@@ -1,0 +1,3 @@
+# Scripts and fixtures must be LF on every platform: bash and the digest checks
+# read them byte for byte.
+* text=auto eol=lf

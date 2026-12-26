@@ -84,7 +84,7 @@ class FrontmatterDefaultsTests(SyntheticKBTestCase):
         self._prev_handle = os.environ.get("AGENTWARE_USER_HANDLE")
         os.environ["AGENTWARE_USER_HANDLE"] = "testhandle"
         # Provide a MAIN.md so the author default resolves to the operator handle.
-        with open(os.path.join(self.kdir, "MAIN.md"), "w", encoding="utf-8") as f:
+        with open(os.path.join(self.kdir, "MAIN.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write("# KB\n\n- **Handle**: testhandle\n")
 
     def tearDown(self):
@@ -134,7 +134,7 @@ class IndexAddBackfillTests(SyntheticKBTestCase):
         # Create a pre-existing frontmatter-less file, then `index add` it.
         rel = "references/manual-note.md"
         abs_path = os.path.join(self.kdir, rel)
-        with open(abs_path, "w", encoding="utf-8") as f:
+        with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
             f.write("# Manual Note\n\nHand-written reference body.\n")
         code, out, err = self.run_cli(
             ["index", "add", "--id", "ref-manual-note", "--title", "Manual Note",
@@ -164,7 +164,7 @@ class IndexAddBackfillTests(SyntheticKBTestCase):
         fm = {"id": "ref-already", "title": "Already", "category": "references",
               "tags": ["x"], "created": "2026-03-03", "summary": "Has fm.",
               "author": "testhandle", "source": "agent", "last_verified": "2026-03-03"}
-        with open(abs_path, "w", encoding="utf-8") as f:
+        with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(mod.render_frontmatter(fm) + "# Already\n\nbody\n")
         with open(abs_path, encoding="utf-8") as f:
             before = f.read()
@@ -244,14 +244,14 @@ class ForeignFrontmatterBackfillTests(SyntheticKBTestCase):
         src = os.path.join(tempfile.mkdtemp(prefix="aw-ext-skill-"), "demo-skill")
         self.addCleanup(shutil.rmtree, os.path.dirname(src), True)
         os.makedirs(src)
-        with open(os.path.join(src, "SKILL.md"), "w", encoding="utf-8") as f:
+        with open(os.path.join(src, "SKILL.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write((head or self.HEAD) + self.BODY)
         return src
 
     def _write_unbackfilled_kb_copy(self):
         """The file a pre-fix `skill add` left in the KB: the harness block only."""
         os.makedirs(os.path.join(self.kdir, "skills", "demo-skill"))
-        with open(os.path.join(self.kdir, self.REL), "w", encoding="utf-8") as f:
+        with open(os.path.join(self.kdir, self.REL), "w", encoding="utf-8", newline="\n") as f:
             f.write(self.HEAD + self.BODY)
 
     def _skill_add_source(self, src):
@@ -363,7 +363,7 @@ class LegacyToleranceTests(SyntheticKBTestCase):
     def test_parser_tolerates_legacy_blockquote_file(self):
         rel = "learnings/legacy-style.md"
         abs_path = os.path.join(self.kdir, rel)
-        with open(abs_path, "w", encoding="utf-8") as f:
+        with open(abs_path, "w", encoding="utf-8", newline="\n") as f:
             f.write("# Legacy Style\n\n> **Created**: 2026-04-04  \n"
                     "> **Tags**: `foo`, `bar`  \n> **Category**: learnings\n\n"
                     "---\n\nbody text\n")
@@ -391,7 +391,7 @@ class OperatorHandleTests(SyntheticKBTestCase):
         kb = tempfile.mkdtemp(prefix="aw_oh_")
         self.addCleanup(shutil.rmtree, kb, True)
         if main_text is not None:
-            with open(os.path.join(kb, "MAIN.md"), "w", encoding="utf-8") as f:
+            with open(os.path.join(kb, "MAIN.md"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(main_text)
         return kb
 

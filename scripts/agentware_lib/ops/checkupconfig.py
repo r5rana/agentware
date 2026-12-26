@@ -196,7 +196,7 @@ def _checkup_write_last_run(kdir):
     try:
         p = os.path.join(kdir, CHECKUP_LASTRUN_REL)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w", encoding="utf-8") as f:
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
             f.write(_now_iso() + "\n")
     except OSError:
         pass

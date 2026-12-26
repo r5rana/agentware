@@ -10,6 +10,8 @@ so the real operator ~/.agentware is NEVER touched (R-LOC-03).
 Runner: python3 -m unittest tests.unit.features.test_update_state -v
 """
 
+from tests._paths import CAN_SYMLINK, HAS_MODE_BITS
+
 import os
 import shutil
 import stat
@@ -83,11 +85,13 @@ class UpdateStateTestCase(unittest.TestCase):
         self.assertIsNone(self.mod._pkg_state_read()["pending_apply"])
 
     # --- permissions --------------------------------------------------------
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_home_dir_created_0700(self):
         self.mod._pkg_state_write({"x": 1})
         mode = stat.S_IMODE(os.lstat(self.mod._pkg_home_dir()).st_mode)
         self.assertEqual(mode, 0o700)
 
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_sidecar_created_0600(self):
         self.mod._pkg_state_write({"x": 1})
         mode = stat.S_IMODE(os.lstat(self.state_path()).st_mode)
@@ -100,6 +104,7 @@ class UpdateStateTestCase(unittest.TestCase):
         self.assertTrue(os.path.isfile(self.state_path()))
 
     # --- fail-closed integrity guards --------------------------------------
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlinked_sidecar_refused_on_read(self):
         self.mod._pkg_secure_home()
         victim = os.path.join(self.home, "victim.json")
@@ -109,6 +114,7 @@ class UpdateStateTestCase(unittest.TestCase):
         with self.assertRaises(self.mod._PkgStateError):
             self.mod._pkg_state_read()
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlinked_sidecar_refused_on_write(self):
         self.mod._pkg_secure_home()
         victim = os.path.join(self.home, "victim.json")
@@ -124,6 +130,7 @@ class UpdateStateTestCase(unittest.TestCase):
         with self.assertRaises(self.mod._PkgStateError):
             self.mod._pkg_state_read()
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_symlinked_home_dir_refused(self):
         real = os.path.join(self.home, "real-agentware")
         os.makedirs(real, mode=0o700)
@@ -134,6 +141,7 @@ class UpdateStateTestCase(unittest.TestCase):
     # --- write-failure SURFACING (fail-closed on read-only HOME) -----------
     @unittest.skipIf(os.geteuid() == 0 if hasattr(os, "geteuid") else False,
                      "root bypasses directory write perms")
+    @unittest.skipUnless(HAS_MODE_BITS, "needs permission bits")
     def test_write_failure_on_readonly_home_surfaces(self):
         # Point ~/.agentware under a READ-ONLY parent so the dir cannot be
         # created and the write cannot be swallowed (directory-write permission is

@@ -10,6 +10,8 @@ refused; (j) roster surfaces buckets; (k) foreign-dest CONFLICT; (m) tamper
 remediation removes the owned copy.
 """
 
+from tests._paths import CAN_SYMLINK
+
 import contextlib
 import io
 import json
@@ -85,7 +87,8 @@ class SkillE2ETest(unittest.TestCase):
         self._mk("clean")
         self._mk("spoofed")
         self._mk("danger", danger=True)
-        self._mk("linky", symlink=True)
+        # Without symlinks `linky` is refused for its script instead.
+        self._mk("linky", danger=not CAN_SYMLINK, symlink=CAN_SYMLINK)
         env = dict(os.environ, GIT_AUTHOR_NAME="x", GIT_AUTHOR_EMAIL="x@x",
                    GIT_COMMITTER_NAME="x", GIT_COMMITTER_EMAIL="x@x")
         subprocess.run(["git", "init", "-q"], cwd=self.kdir, env=env, check=True)

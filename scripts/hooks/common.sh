@@ -55,8 +55,15 @@ AW_REPO_ROOT="$(cd "$AW_HOOK_DIR/../.." && pwd)"
 # --- Engine probes -----------------------------------------------------------
 AW_HAVE_JQ=""
 if command -v jq >/dev/null 2>&1; then AW_HAVE_JQ=1; fi
-AW_HAVE_PY=""
-if command -v python3 >/dev/null 2>&1; then AW_HAVE_PY=1; fi
+# shellcheck source=python.sh
+. "$AW_HOOK_DIR/python.sh"   # aw_find_python: sets AW_PYTHON, rc 1 when none works
+# Without jq every field read needs python, and each runs in a subshell that
+# would forget the answer, so look it up here. With jq, only if a hook asks.
+if [ -z "$AW_HAVE_JQ" ]; then aw_find_python || true; fi
+
+# On Windows python3 reads and writes pipes in the ANSI code page unless told
+# otherwise, which garbles prompts and leaves the rendered transcripts empty.
+if aw_is_windows; then export PYTHONUTF8=1; fi
 
 # The python3 rung of the JSON ladder. Held as ONE string so the fallback cannot
 # drift between call sites the way the inline copies did. Reads the document on
@@ -134,8 +141,8 @@ aw_json() {
       compact) _out="$(printf '%s' "$_doc" | jq -c    "$_path // empty" 2>/dev/null)" || _out="" ;;
       *)       _out="$(printf '%s' "$_doc" | jq -c -r "$_path // empty" 2>/dev/null)" || _out="" ;;
     esac
-  elif [ -n "$AW_HAVE_PY" ]; then
-    _out="$(printf '%s' "$_doc" | python3 -c "$AW_JSON_PY" "$_path" "$_mode" 2>/dev/null)" || _out=""
+  elif aw_find_python; then
+    _out="$(printf '%s' "$_doc" | "$AW_PYTHON" -c "$AW_JSON_PY" "$_path" "$_mode" 2>/dev/null)" || _out=""
   fi
   printf '%s' "$_out"
 }

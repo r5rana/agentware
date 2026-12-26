@@ -86,7 +86,7 @@ class _TranscriptBase(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="aw_errs_home_")
         self.addCleanup(shutil.rmtree, self.home, True)
-        p = mock.patch.dict(os.environ, {"HOME": self.home})
+        p = mock.patch.dict(os.environ, {"HOME": self.home, "USERPROFILE": self.home})
         p.start()
         self.addCleanup(p.stop)
         self.pdir = os.path.join(self.home, ".claude", "projects", "-scratch")

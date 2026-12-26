@@ -304,7 +304,7 @@ class DryRunReportTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         doc = json.loads(out.getvalue())
         self.assertTrue(doc["dry_run"])
-        self.assertTrue(doc["proposal_dir"].endswith("/s"))
+        self.assertTrue(doc["proposal_dir"].endswith(os.sep + "s"))
 
     def test_the_text_preview_says_nothing_was_written(self):
         with _captured() as (out, _e):

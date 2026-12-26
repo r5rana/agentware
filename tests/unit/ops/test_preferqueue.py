@@ -54,6 +54,7 @@ REPO = os.path.dirname(HERE)
 if os.path.join(REPO, "scripts") not in sys.path:
     sys.path.insert(0, os.path.join(REPO, "scripts"))
 
+import agentware_lib.core.filelock as filelock  # noqa: E402
 from agentware_lib.ops.preferqueue import (  # noqa: E402
     PREFER_QUEUE_PRODUCER,
     _PREFER_CURSOR_CAP,
@@ -112,13 +113,21 @@ class PreferQueueLockTest(unittest.TestCase):
             opened.append(handle)
             return handle
 
+        locker = "fcntl.flock" if os.name == "posix" \
+            else "agentware_lib.core.filelock.flock"
         with mock.patch("builtins.open", _tracking_open), \
-                mock.patch("fcntl.flock", side_effect=OSError("busy")):
+                mock.patch(locker, side_effect=OSError("busy")):
             with _prefer_queue_lock(self.qpath) as lf:
                 self.assertIsNone(lf)
         self.assertTrue(opened, "the lock file was never opened")
         self.assertTrue(all(h.closed for h in opened),
                         "a failed flock leaked its file handle")
+
+    def test_it_yields_none_where_no_file_lock_exists(self):
+        with mock.patch.dict(sys.modules, {"fcntl": None}), \
+                mock.patch.object(filelock, "windows_flock", lambda: None):
+            with _prefer_queue_lock(self.qpath) as lf:
+                self.assertIsNone(lf)
 
     def test_it_unlocks_and_closes_even_when_the_body_raises(self):
         """An exception inside the block still releases the lock."""

@@ -53,7 +53,7 @@ import agentware_lib.knowledge.index as index
 import agentware_lib.knowledge.worklog as _worklog
 import agentware_lib.ops.kbgit as kbgit
 import agentware_lib.ops.planauthor as _planauthor
-from agentware_lib.core.gitio import _git
+from agentware_lib.core.gitio import _git, git_bash
 from agentware_lib.core.paths import REPO_ROOT
 from agentware_lib.ops.planlint import _PLAN_OPEN_MARKER_PY
 
@@ -401,14 +401,23 @@ def _run_gate(cmd, repo, kb_repo):
     shell=True is acceptable here. AGENTWARE_KNOWLEDGE_DIR is pinned to the
     INTEGRATION KB so `eval --record` writes ledger rows THERE, never into a lane
     KB. Returns (rc, combined_output).
+
+    A gate is written for a POSIX shell. shell=True is cmd.exe on Windows, which
+    cannot run `scripts/agentware`, so there Git's bash runs it.
     """
+    shell = True
+    if os.name == "nt":
+        bash = git_bash()
+        if bash is None:
+            return 1, "cannot run the gate: bash from Git for Windows was not found"
+        cmd, shell = [bash, "-c", cmd], False
     env = dict(os.environ)
     env["AGENTWARE_KNOWLEDGE_DIR"] = kb_repo
     env["GIT_TERMINAL_PROMPT"] = "0"
     try:
-        cp = subprocess.run(cmd, shell=True, cwd=repo, env=env,
+        cp = subprocess.run(cmd, shell=shell, cwd=repo, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True)
+                            text=True, encoding="utf-8", errors="replace")
         return cp.returncode, cp.stdout or ""
     except Exception as exc:  # pragma: no cover - defensive
         return 1, str(exc)

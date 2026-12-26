@@ -195,7 +195,7 @@ def _dream_write_detect_report(kdir, body):
     try:
         path = os.path.join(kdir, DREAM_REPORT_REL)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         return DREAM_REPORT_REL
     except OSError:

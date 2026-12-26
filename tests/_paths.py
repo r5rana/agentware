@@ -24,6 +24,8 @@ silently-wrong root is most likely.
 """
 
 import os
+import shutil
+import tempfile
 
 #: `<repo>/tests` -- the corpus root, and the directory holding the gate
 #: helper modules (`_fixtures`, `_portability_gate`, ...) that layered tests
@@ -32,3 +34,33 @@ TESTS_DIR = os.path.dirname(os.path.realpath(__file__))
 
 #: `<repo>` -- the package checkout root.
 REPO_ROOT = os.path.dirname(TESTS_DIR)
+
+
+def _can_symlink():
+    """Windows allows it only for administrators or in Developer Mode."""
+    folder = tempfile.mkdtemp(prefix="aw_symlink_probe_")
+    try:
+        os.symlink("target", os.path.join(folder, "link"))
+        return True
+    except (OSError, NotImplementedError):
+        return False
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+CAN_SYMLINK = _can_symlink()
+
+#: chmod(path, 0) makes a file unreadable: not for root, and never on Windows.
+CAN_DENY_READ = os.name != "nt" and os.geteuid() != 0
+
+
+def link_or_copy_tree(src, dst):
+    """Make the folder `src` available at `dst`, copying where links are refused."""
+    if CAN_SYMLINK:
+        os.symlink(src, dst)
+    else:
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
+
+
+#: Windows files have no owner/group/other permission bits to set or lose.
+HAS_MODE_BITS = os.name != "nt"

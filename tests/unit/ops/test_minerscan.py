@@ -379,8 +379,9 @@ class TranscriptMineLockTest(unittest.TestCase):
 
         with mock.patch.object(minerscan, "_prefer_queue_lock", _spy):
             _transcript_mine(self.kdir)
-        self.assertEqual(seen, [os.path.join(self.kdir, "logs", "steering",
-                                             "prefer-queue.jsonl")])
+        self.assertEqual([os.path.normpath(p) for p in seen],
+                         [os.path.join(self.kdir, "logs", "steering",
+                                       "prefer-queue.jsonl")])
 
     def test_an_unwritable_queue_directory_degrades_to_zero(self):
         path = os.path.join(self.kdir, "logs", "steering")

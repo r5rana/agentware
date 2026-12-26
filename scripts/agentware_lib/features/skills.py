@@ -437,7 +437,9 @@ def _skill_add_kb(data, skill_dir, name, trust, provenance, fmt):
     rel_dir = os.path.join("skills", name)
     dest_dir = os.path.join(kdir, rel_dir)
     copied, note = _copy_skill_tree(skill_dir, dest_dir)
-    rel_md = os.path.join(rel_dir, "SKILL.md")
+    if copied:
+        skillentry.skill_md_to_lf(dest_dir)
+    rel_md = "skills/%s/SKILL.md" % name  # an index path is POSIX on every platform
 
     eid = skillentry.skill_entry_id(name)
     cat_entry = _catalog_skill(data, name) or {}

@@ -23,7 +23,7 @@ edge. The `plan lint` leaf still dispatches to ops.planlint.cmd_plan_lint (via t
 _planlint alias). The plan-tainted derive_* reporting family (derive_plan_authoring etc.)
 + _plan_marker_status_counts stay RESIDENT until they move into agentware_lib.ops.derive.
 
-Layer deps: ops.planauthor.planedit -> core (config resolvers, dates._today,
+Layer deps: ops.planauthor.planedit -> core (config resolvers, dates._today, filelock,
 routing.resolve_user_handle) + a same-layer ops edge to ops.planlint -- all DOWNWARD or
 same-layer. Cross-module FUNCTIONS are reached by ATTRIBUTE through module aliases
 (config / dates / routing / _planlint) so the bytecode global-resolve gate never cascades
@@ -45,6 +45,7 @@ which plannew reaches through this module's alias.
 Fan-in: 1 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 """
 
+import functools
 import importlib
 import json
 import os
@@ -53,7 +54,9 @@ import sys
 
 import agentware_lib.core.config as config
 import agentware_lib.core.dates as dates
+import agentware_lib.core.filelock as filelock
 import agentware_lib.core.routing as routing
+import agentware_lib.knowledge.index as index
 import agentware_lib.ops.planlint as _planlint
 from agentware_lib.ops.planlint import _PLAN_TASK_LINE_RE
 
@@ -79,9 +82,9 @@ def _atomic_write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = "%s.tmp.%d" % (path, os.getpid())
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-        os.replace(tmp, path)
+        filelock.retry_busy(os.replace, tmp, path)
     except BaseException:
         try:
             os.remove(tmp)
@@ -122,6 +125,24 @@ def _plan_marker_indices(lines):
     return [i for i, ln in enumerate(lines) if _PLAN_TASK_LINE_RE.match(ln)]
 
 
+def plan_writer(handler):
+    """Make a command that reads, changes and saves a plan or graph run alone.
+
+    Without this, two agents editing one plan each save their own copy: the later
+    save drops the earlier edit, and both are told they claimed the plan. It takes
+    the knowledge dir's index lock, which one process may take again while nested.
+    A missing knowledge dir is left for the handler to report.
+    """
+    @functools.wraps(handler)
+    def locked(args):
+        kdir = config.resolve_knowledge_dir()
+        if not kdir or not os.path.isdir(kdir):
+            return handler(args)
+        with index._index_lock(kdir):
+            return handler(args)
+    return locked
+
+
 def _load_plan_for_edit(kdir, feature):
     """Read a plan for mutation, refusing if it is missing or fails lint.
 
@@ -132,7 +153,7 @@ def _load_plan_for_edit(kdir, feature):
     path = _plan_path(kdir, feature)
     if not os.path.isfile(path):
         return None, "no plan at %s (run `plan new %s` first)" % (path, feature)
-    with open(path, "r", encoding="utf-8") as f:
+    with filelock.retry_busy(open, path, "r", encoding="utf-8") as f:
         text = f.read()
     errors, _ = _planlint.lint_plan(text, strict=False)
     if errors:
@@ -141,6 +162,7 @@ def _load_plan_for_edit(kdir, feature):
     return text, None
 
 
+@plan_writer
 def cmd_plan_add_task(args):
     kdir = config.require_knowledge_dir()
     if not kdir:
@@ -183,6 +205,7 @@ def cmd_plan_add_task(args):
     return 0
 
 
+@plan_writer
 def cmd_plan_set_status(args):
     kdir = config.require_knowledge_dir()
     if not kdir:
@@ -449,6 +472,7 @@ _EXPORTS = [
     "_plan_renumber",
     "_plan_marker_indices",
     "_load_plan_for_edit",
+    "plan_writer",
     "cmd_plan_add_task",
     "cmd_plan_set_status",
     "cmd_plan_target_dirs",

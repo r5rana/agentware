@@ -63,7 +63,7 @@ def cmd_features(args):
         sys.stderr.write("agentware: %s\n" % err)
         return 1
     content = _render_features(data)
-    with open(index.features_path(kdir), "w", encoding="utf-8") as f:
+    with open(index.features_path(kdir), "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
     if getattr(args, "format", "text") == "json":
         cat_count = len({e.get("category", "uncategorized")

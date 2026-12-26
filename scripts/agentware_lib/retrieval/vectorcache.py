@@ -421,7 +421,7 @@ def build_vector_cache(kdir, data, embedder, model):
     path = vector_cache_path(kdir, model)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # Deterministic, byte-identical output: sorted keys + embedder-rounded floats.
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cache, f, ensure_ascii=False, indent=2, sort_keys=True)
         f.write("\n")
     return {"embedded": embedded, "reused": len(plan) - embedded,

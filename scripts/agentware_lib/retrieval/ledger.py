@@ -122,7 +122,7 @@ def _record_test_passrate_detail():
         proc = subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
             cwd=paths.REPO_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True, env=env)
+            universal_newlines=True, encoding="utf-8", errors="replace", env=env)
     except OSError:
         return None, 0, 0, []
     err = proc.stderr or ""
@@ -299,7 +299,7 @@ def append_ledger_row(path, row):
     if parent:
         os.makedirs(parent, exist_ok=True)
     line = json.dumps(row, ensure_ascii=False, sort_keys=True)
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.write(line + "\n")
     return line
 

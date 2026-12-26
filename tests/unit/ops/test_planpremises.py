@@ -28,7 +28,7 @@ Stdlib `unittest` only; every KB is a throwaway tempdir (R-LOC-03).
 Runner:  python3 -m unittest tests.unit.ops.test_planpremises -v
 """
 
-from tests._paths import TESTS_DIR
+from tests._paths import CAN_DENY_READ, TESTS_DIR
 
 import json
 import os
@@ -487,7 +487,7 @@ class CmdPlanVerifyPremisesTest(unittest.TestCase):
         self.assertIn("plan not found", err)
         self.assertNotIn("cannot read plan", err)
 
-    @unittest.skipIf(os.geteuid() == 0, "root bypasses permission bits")
+    @unittest.skipUnless(CAN_DENY_READ, "permission bits do not stop a read here")
     def test_an_unreadable_plan_exits_one_without_raising(self):
         p = _write(os.path.join(self.root, "locked.md"), "# Plan\n")
         os.chmod(p, 0)

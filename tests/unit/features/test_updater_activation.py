@@ -9,7 +9,7 @@ tampered), and the onboarding Step 7b-5 opt-in prompt. Hermetic (R-LOC-03).
 Runner: python3 -m unittest tests.unit.features.test_updater_activation -v
 """
 
-from tests._paths import REPO_ROOT
+from tests._paths import CAN_SYMLINK, REPO_ROOT
 
 import os
 import shutil
@@ -25,7 +25,7 @@ except ImportError:
 
 
 class _Base(unittest.TestCase):
-    _KEYS = ("HOME", "AGENTWARE_UPDATE", "AGENTWARE_NESTED_UNITTEST")
+    _KEYS = ("HOME", "USERPROFILE", "AGENTWARE_UPDATE", "AGENTWARE_NESTED_UNITTEST")
 
     def setUp(self):
         self.mod = load_cli()
@@ -42,7 +42,7 @@ class _Base(unittest.TestCase):
         self.mod.HOME_CONFIG = cfg
         self.mod.CONFIG_PATHS = (cfg,)
         os.environ.pop("AGENTWARE_UPDATE", None)
-        os.environ["HOME"] = self.home
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self.home
         os.environ["AGENTWARE_NESTED_UNITTEST"] = "1"
 
     def _restore(self):
@@ -119,6 +119,7 @@ class StatusLineTests(_Base):
         code, out, _e = run_cli(["update", "--status-line"], self.kdir)
         self.assertIn("unfinalized", out)
 
+    @unittest.skipUnless(CAN_SYMLINK, "needs symlinks")
     def test_surfaces_tampered_anchor(self):
         self.mod._pkg_secure_home()
         victim = os.path.join(self.home, ".agentware", "v")
@@ -132,7 +133,7 @@ class StatusLineTests(_Base):
 class OnboardingTests(unittest.TestCase):
     def test_step_7b5_updater_optin_present(self):
         path = os.path.join(REPO_ROOT, ".claude", "skills", "onboarding", "SKILL.md")
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             text = f.read()
         self.assertIn("Step 7b-5", text)
         self.assertIn("config --set-updater on", text)

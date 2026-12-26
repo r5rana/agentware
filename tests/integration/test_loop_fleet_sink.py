@@ -70,7 +70,7 @@ class FleetSinkHarness(unittest.TestCase):
         stub = os.path.join(d, "scripts", "agentware")
         with open(stub, "w", encoding="utf-8") as f:
             f.write("#!/bin/bash\n")
-            f.write('printf "%%s\\n" "$*" >> %s\n' % calls)
+            f.write('printf "%%s\\n" "$*" >> "%s"\n' % calls)
             if probe_ok:
                 f.write('for a in "$@"; do [[ "$a" == "--help" ]] && exit 0; done\n')
             else:
@@ -84,7 +84,7 @@ class FleetSinkHarness(unittest.TestCase):
             'set -uo pipefail\n'
             'log() { :; }\n'
             'open_markers() { echo 1; }\n'
-            'DOCS_DIR=%s\nSTATE_DIR=%s\n'
+            'DOCS_DIR="%s"\nSTATE_DIR="%s"\n'
             'FEATURE_NAME=demo-feature\nFEATURE=260819-demo-feature\n'
             'LOOP_ITERATIONS_USED=3\nMAX_ITERATIONS=3\n'
             % (self.docs, self.state))

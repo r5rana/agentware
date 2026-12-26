@@ -817,12 +817,12 @@ def build_synthetic_kb(root, entries=None):
         os.makedirs(d, exist_ok=True)
         roster = os.path.join(d, "index.md")
         if not os.path.exists(roster):
-            with open(roster, "w", encoding="utf-8") as f:
+            with open(roster, "w", encoding="utf-8", newline="\n") as f:
                 f.write("# %s\n\n_Roster of %s._\n" % (sub.capitalize(), sub))
     for e in entries:
         abs = os.path.join(root, e["path"])
         os.makedirs(os.path.dirname(abs), exist_ok=True)
-        with open(abs, "w", encoding="utf-8") as f:
+        with open(abs, "w", encoding="utf-8", newline="\n") as f:
             # Write YAML frontmatter so the provenance audit (which reads from
             # files, not index.json) finds the `author` field in team mode.
             fm_fields = ["id", "title", "category", "tags", "created",
@@ -841,7 +841,7 @@ def build_synthetic_kb(root, entries=None):
             f.write("\n".join(fm_lines))
             f.write(e["body"])
     data = _index_from(entries)
-    with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(root, "index.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write("\n")
     return data
@@ -889,7 +889,7 @@ def seed_miner_state_at_zero(kdir, sids=None):
     path = os.path.join(kdir, MINER_STATE_REL)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     import json
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(state, f)
         f.write("\n")
     return state
@@ -977,7 +977,7 @@ def build_large_loop_kb(root, n_features=40, sessions_per_feature=3,
             mark = "✅" if t <= 5 else ("🟡" if t == 6 else "⬜")
             plan.append("- %s **%d** task %d\n" % (mark, t, t))
         plan.append("\n<promise>%s_DONE</promise>\n" % feature.upper())
-        with open(os.path.join(fdir, "plan.md"), "w", encoding="utf-8") as f:
+        with open(os.path.join(fdir, "plan.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write("".join(plan))
         with open(os.path.join(fdir, ".loop", ".iteration"), "w") as f:
             f.write("%d\n" % (fi % 7 + 1))
@@ -1004,7 +1004,7 @@ def build_large_loop_kb(root, n_features=40, sessions_per_feature=3,
             "tasks_total": 8, "tasks_done": 5, "promise_status": "signalled",
         })
 
-    with open(metrics_path, "w", encoding="utf-8") as f:
+    with open(metrics_path, "w", encoding="utf-8", newline="\n") as f:
         for o in metrics_lines:
             f.write(json.dumps(o) + "\n")
 

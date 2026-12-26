@@ -4,6 +4,8 @@ See `tests.unit.ops._review_orchestrator_support` for the
 shared header.
 """
 
+from tests._paths import HAS_MODE_BITS
+
 from tests.unit.ops._review_orchestrator_support import (  # noqa: F401
     REVIEW_ENV_KNOBS, argparse, contextlib, io, json, load_cli, os,
     pinned_review_env, shutil, tempfile, types, unittest)
@@ -268,6 +270,7 @@ class RealSpawnSeamContractTests(unittest.TestCase):
                          "a terminal OSError gets exactly ONE attempt")
         self.assertEqual(self.sleeps, [])
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_transient_signature_beyond_2kb_tail_retries_on_real_path(self):
         # Regression (correctness): a genuine 429 line followed by >2KB of
         # stack-trace output used to be truncated out of the classified tail
@@ -331,6 +334,7 @@ class RealSpawnSeamContractTests(unittest.TestCase):
     # traceback exit as 'confirmed blocking findings'). These run the REAL
     # seam against a REAL CLI script emitting the exact bytes.
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_completed_process_invalid_utf8_stderr_never_raises(self):
         script = os.path.join(self.tmp, "fake-claude-bad-stderr")
         with open(script, "w") as f:
@@ -350,6 +354,7 @@ class RealSpawnSeamContractTests(unittest.TestCase):
         self.assertIn("API error � partial", diag)
         self.assertEqual(self.sleeps, [], "non-transient: no retry")
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_completed_process_invalid_utf8_stdout_never_raises(self):
         script = os.path.join(self.tmp, "fake-claude-bad-stdout")
         with open(script, "w") as f:
@@ -363,6 +368,7 @@ class RealSpawnSeamContractTests(unittest.TestCase):
                          "exit-0 stdout with a bad byte must decode "
                          "tolerantly, not crash the fan-out")
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_spawn_once_tolerates_invalid_utf8_on_both_streams(self):
         script = os.path.join(self.tmp, "fake-claude-bad-both")
         with open(script, "w") as f:

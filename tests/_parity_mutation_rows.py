@@ -215,7 +215,7 @@ MUTATION_PROBES = {
     "kb:atomic-durable-write": {
         "kind": "replace",
         "path": "scripts/agentware_lib/knowledge/index/indexwrite.py",
-        "find": "    fd, tmp = tempfile.mkstemp(prefix=\".index.\", suffix=\".tmp\", dir=d)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, indent=2, ensure_ascii=False)\n            f.write(\"\\n\")\n            f.flush()\n            os.fsync(f.fileno())\n        os.chmod(tmp, _replace_mode(path))\n        os.replace(tmp, path)\n    except BaseException:",
+        "find": "    fd, tmp = tempfile.mkstemp(prefix=\".index.\", suffix=\".tmp\", dir=d)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\", newline=\"\\n\") as f:\n            json.dump(data, f, indent=2, ensure_ascii=False)\n            f.write(\"\\n\")\n            f.flush()\n            os.fsync(f.fileno())\n        os.chmod(tmp, _replace_mode(path))\n        # Readers (recall, the dashboard, a virus scanner) take no lock, and on\n        # Windows any of them blocks the replace.\n        filelock.retry_busy(lambda: os.replace(tmp, path))\n    except BaseException:",
         "replace": "    tmp = os.path.join(d, \".index.donor.unused\")\n    try:\n        with open(path, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, indent=2, ensure_ascii=False)\n            f.write(\"\\n\")\n    except BaseException:"
     },
     "kb:reentrant-index-lock": {

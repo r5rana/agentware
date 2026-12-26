@@ -14,8 +14,8 @@ scripts/agentware -- a later seam); the fleet telemetry/reporter + org/template 
 the fleet org-root resolver _fleet_org_root (ops.fleet); and fleet provenance emit
 (emit_onboarding_metric -> ops.metrics).
 
-Layer deps: ops.team -> core (config/dates/kblayout/orgkeys/routing) DOWNWARD +
-knowledge.index (index_path/save_index/KNOWLEDGE_SUBDIRS) DOWNWARD + the SAME-LAYER
+Layer deps: ops.team -> core (config/dates/filelock/kblayout/orgkeys/routing) DOWNWARD +
+knowledge.index (index_path/save_index/_index_lock/KNOWLEDGE_SUBDIRS) DOWNWARD + the SAME-LAYER
 ops.fleet (imported as _fleet, for _fleet._fleet_org_root -- acyclic: fleet does NOT
 import team). Nothing above ops imports team.
 
@@ -30,6 +30,7 @@ in this module's `__verbs__`).
 Fan-in: 1 (modules that import this; see catalog/modules.json depended_on_by; regen: python3 tests/_manifest_gen.py --write).
 """
 
+import hashlib
 import json
 import os
 import sys
@@ -37,6 +38,7 @@ import time
 
 import agentware_lib.core.config as config
 import agentware_lib.core.dates as dates
+import agentware_lib.core.filelock as filelock
 import agentware_lib.core.kblayout as kblayout
 import agentware_lib.core.orgkeys as orgkeys
 import agentware_lib.core.routing as routing
@@ -57,7 +59,9 @@ def load_registry(org_root):
     """
     p = registry_path(org_root)
     try:
-        with open(p, "r", encoding="utf-8") as f:
+        # Waits out a concurrent replace: read as "missing", a merely busy registry
+        # would be overwritten with a near-empty one by the next member added.
+        with filelock.retry_busy(open, p, "r", encoding="utf-8") as f:
             d = json.load(f)
         if isinstance(d, dict):
             d.setdefault("version", 1)
@@ -89,13 +93,31 @@ def registry_membership_errors(reg):
     return errs
 
 
+def _registry_lock_dir(org_root):
+    """The machine-local folder whose lock guards this org root's registry.
+
+    Beside config.env, never in the org root: that is a git repo with no ignore
+    rule for a lock, and one untracked file there makes every `kb-git pull` skip.
+    """
+    root = os.path.normcase(os.path.realpath(org_root))
+    name = "org-" + hashlib.sha256(root.encode("utf-8", "replace")).hexdigest()[:16]
+    return os.path.join(os.path.dirname(config.HOME_CONFIG), "locks", name)
+
+
 def _registry_add_member(org_root, user, team, max_retries=8):
     """Append a UNIQUE (user, team) row to teams/registry.json (idempotent).
 
-    Concurrent-safe: retries with exponential backoff + jitter on a write race so
-    two engineers registering the same new team both land without conflict markers
-    (R5-style). Returns (ok, note). Deterministic jitter (index-derived, no RNG).
+    The whole load -> append -> save runs under one lock per org root, so one
+    user's concurrent joins on one host all land. Others meet in git.
     """
+    with index._index_lock(_registry_lock_dir(org_root)):
+        return _registry_add_member_locked(org_root, user, team, max_retries)
+
+
+def _registry_add_member_locked(org_root, user, team, max_retries):
+    """_registry_add_member's body: a failed write is retried with exponential
+    backoff + jitter. Returns (ok, note). Deterministic jitter (index-derived, no
+    RNG)."""
     for attempt in range(max_retries):
         reg = load_registry(org_root)
         # Ensure the team is listed.
@@ -117,10 +139,10 @@ def _registry_add_member(org_root, user, team, max_retries=8):
             # Write atomically (tmp + rename) so a concurrent reader never sees a
             # half-written file.
             tmp = p + ".tmp.%d" % attempt
-            with open(tmp, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(reg, f, indent=2, sort_keys=True)
                 f.write("\n")
-            os.replace(tmp, p)
+            filelock.retry_busy(os.replace, tmp, p)
             return True, "registered"
         except OSError as e:
             # Backoff + deterministic jitter (attempt-derived), then retry.
@@ -143,7 +165,7 @@ def _scaffold_team_dir(org_root, team):
     # Seed a MAIN.md stub if absent (team profile — injected at session start).
     main = os.path.join(tdir, "MAIN.md")
     if not os.path.exists(main):
-        with open(main, "w", encoding="utf-8") as f:
+        with open(main, "w", encoding="utf-8", newline="\n") as f:
             f.write("# %s — Team Knowledge Base (MAIN)\n\n"
                     "> Team profile + active-work table. Injected at session start.\n\n"
                     "## Team members\n\n| Handle | Role |\n|--------|------|\n\n"

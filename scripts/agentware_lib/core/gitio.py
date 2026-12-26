@@ -47,7 +47,7 @@ def _git_capture(argv, env=None):
         proc = subprocess.run(
             ["git"] + argv, cwd=paths.REPO_ROOT,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True, env=env)
+            universal_newlines=True, encoding="utf-8", errors="replace", env=env)
     except OSError:
         return ""
     return proc.stdout.strip() if proc.returncode == 0 else ""
@@ -89,7 +89,7 @@ def _git(target, *args, **kwargs):
     try:
         return subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, errors="replace", check=False, **kwargs)
+            text=True, encoding="utf-8", errors="replace", check=False, **kwargs)
     except FileNotFoundError:
         return subprocess.CompletedProcess(cmd, 127, "", "git: command not found")
 
@@ -173,6 +173,40 @@ def _is_ancestor(repo, ancestor, descendant):
 DREAM_PULL_TIMEOUT = 300  # 5 min per pull step — prevents indefinite hangs
 
 
+def git_bash():
+    """Git for Windows' bash.exe, or None.
+
+    Found next to git itself: a bare `bash` on PATH may be the WSL launcher, which
+    runs in another system with other paths.
+    """
+    try:
+        exec_path = subprocess.run(["git", "--exec-path"], stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL).stdout
+    except OSError:
+        return None
+    folder = os.path.normpath(exec_path.decode("utf-8", "replace").strip())
+    while folder != os.path.dirname(folder):
+        bash = os.path.join(folder, "bin", "bash.exe")
+        if os.path.isfile(bash):
+            return bash
+        folder = os.path.dirname(folder)
+    return None
+
+
+def _kill_tree(proc):
+    """Kill `proc` and every process it started (its own session, on POSIX)."""
+    try:
+        if os.name == "nt":  # no os.killpg; taskkill walks the child tree
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.killpg(proc.pid, 9)  # SIGKILL to the group
+            return
+    except OSError:
+        pass
+    proc.kill()  # fallback: kill just the leader
+
+
 def _git_timed(target, *args, **kwargs):
     """Like _git but with a hard timeout (DREAM_PULL_TIMEOUT seconds).
 
@@ -190,16 +224,13 @@ def _git_timed(target, *args, **kwargs):
         # kill the entire group (git + ssh + pack-objects) on timeout.
         proc = subprocess.Popen(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, start_new_session=True, **kwargs)
+            text=True, encoding="utf-8", errors="replace", start_new_session=True, **kwargs)
         with proc:
             try:
                 stdout, stderr = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
                 # Kill the entire process group, not just the leader
-                try:
-                    os.killpg(proc.pid, 9)  # SIGKILL to the group
-                except (OSError, ProcessLookupError):
-                    proc.kill()  # fallback: kill just the leader
+                _kill_tree(proc)
                 proc.wait()
                 return subprocess.CompletedProcess(
                     cmd, 124, "", "timed out after %ds" % timeout)

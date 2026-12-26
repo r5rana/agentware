@@ -23,10 +23,14 @@ try:
 except ImportError:
     from _fixtures import load_cli, run_cli, build_synthetic_kb
 
+from tests.unit.features._dream_support import _GuardedEnv
 
 
-class DreamPkgRetireTests(unittest.TestCase):
+class DreamPkgRetireTests(unittest.TestCase, _GuardedEnv):
     def setUp(self):
+        # A dream cycle repairs config.env: keep it off the operator's own.
+        self._save_env()
+        self.addCleanup(self._restore_env)
         self.mod = load_cli()
 
     def test_no_pkg_pull_step_in_registry(self):

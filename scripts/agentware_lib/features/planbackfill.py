@@ -179,6 +179,7 @@ def _run_state_backfill(kdir, now_iso=None):
             "skipped_unparseable": skipped_unparseable}
 
 
+@planedit.plan_writer
 def cmd_plan_state_backfill(args):
     """`plan state-backfill` — migration 001's logic, also runnable directly."""
     kdir = config.require_knowledge_dir()

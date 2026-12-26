@@ -52,6 +52,16 @@
 
 set -e
 
+# Windows (Git Bash): python there is ntpath, so `C:\kb`, `C:/kb` and
+# `\\host\kb` are ABSOLUTE and `\` separates. This side prints the same directory
+# spelled `C:/kb`, which bash and native Windows programs both accept. Gated on
+# OSTYPE, which is `msys` in older Git for Windows and `cygwin` in newer: on
+# POSIX, python too reads `C:\kb` as a relative name. Drive-relative
+# `C:kb` is out of contract (it depends on a per-drive cwd bash cannot see).
+
+AW_WINDOWS=""
+case "$OSTYPE" in msys*|cygwin*) AW_WINDOWS=1 ;; esac
+
 # --- primitives ---------------------------------------------------------------
 
 # aw_trim <s> — strip leading/trailing whitespace (python str.strip()).
@@ -73,11 +83,32 @@ aw_strip_quotes() {
   printf '%s' "$s"
 }
 
+# aw_slashes <s> — on Windows turn every `\` into `/`; elsewhere a no-op.
+aw_slashes() {
+  if [[ -n "$AW_WINDOWS" ]]; then printf '%s' "${1//\\//}"; else printf '%s' "$1"; fi
+}
+
+# aw_is_abs <p> — os.path.isabs, for a path already through aw_slashes.
+aw_is_abs() {
+  [[ "$1" == /* ]] || [[ -n "$AW_WINDOWS" && "$1" == [A-Za-z]:/* ]]
+}
+
+# aw_native <p> — on Windows spell Git Bash's `/c/Users/me` ($HOME, pwd) as
+# `C:/Users/me`, which native python would read as `C:\c\Users\me`; else a no-op.
+aw_native() {
+  if [[ -n "$AW_WINDOWS" && "$1" =~ ^/([A-Za-z])(/.*)?$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}" | tr '[:lower:]' '[:upper:]'
+    printf ':%s' "${BASH_REMATCH[2]:-/}"
+  elif [[ -n "$AW_WINDOWS" && "$1" == /* ]] && cygpath -m "$1" 2>/dev/null; then
+    :  # a folder under Git's own root, such as /tmp
+  else printf '%s' "$1"; fi
+}
+
 # aw_expand_tilde <s> — expand a leading ~ to $HOME; leave everything else alone.
 aw_expand_tilde() {
   case "$1" in
-    "~") printf '%s' "$HOME" ;;
-    "~/"*) printf '%s' "$HOME/${1#\~/}" ;;
+    "~") aw_native "$HOME" ;;
+    "~/"*) printf '%s' "$(aw_native "$HOME")/${1#\~/}" ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -95,8 +126,9 @@ aw_expand_tilde() {
 # CLI does, for the same config file.
 aw_abspath() {
   local p="$1" lead="/" out="" comp
-  [[ "$p" == /* ]] || p="$(pwd -P)/$p"
-  if [[ "$p" == //* && "$p" != ///* ]]; then lead="//"; fi
+  aw_is_abs "$p" || p="$(aw_native "$(pwd -P)")/$p"
+  if [[ "$p" != /* ]]; then lead="${p%%/*}/"; p="${p#*/}"  # the root is C:/
+  elif [[ "$p" == //* && "$p" != ///* ]]; then lead="//"; fi
   while [[ -n "$p" ]]; do
     comp="${p%%/*}"
     if [[ "$p" == */* ]]; then p="${p#*/}"; else p=""; fi
@@ -185,13 +217,13 @@ aw_resolve() {
   # Tier 1: the direct pointer from the environment.
   envval="$(aw_trim "${AGENTWARE_KNOWLEDGE_DIR:-}")"
   if [[ -n "$envval" ]]; then
-    aw_abspath "$(aw_expand_tilde "$envval")"
+    aw_abspath "$(aw_expand_tilde "$(aw_slashes "$envval")")"
     return 0
   fi
   # Tiers 2-3: the direct pointer from config.env (HOME then REPO).
   for cfg in "$HOME_CONFIG" "$REPO_CONFIG"; do
     if val="$(aw_config_kdir "$cfg")"; then
-      aw_abspath "$(aw_expand_tilde "$val")"
+      aw_abspath "$(aw_expand_tilde "$(aw_slashes "$val")")"
       return 0
     fi
   done
@@ -201,9 +233,10 @@ aw_resolve() {
   [[ -n "$org" ]] || return 1
   team="$(aw_lookup_key AGENTWARE_TEAM "${AGENTWARE_TEAM:-}")" || return 1
   [[ -n "$team" ]] || return 1
+  org="$(aw_slashes "$org")"; team="$(aw_slashes "$team")"
   # os.path.join resets on an absolute later component; mirror that rather than
   # concatenating blindly.
-  if [[ "$team" == /* ]]; then
+  if aw_is_abs "$team"; then
     composed="$team"
   else
     composed="$(aw_expand_tilde "$org")/teams/$team"

@@ -79,7 +79,7 @@ class _GuardedEnv:
     everything afterward."""
 
     _KEYS = ("AGENTWARE_NESTED_UNITTEST", "AGENTWARE_DREAM",
-             "AGENTWARE_DREAM_SCHEDULE", "HOME", "AGENTWARE_KB_AUTOCOMMIT",
+             "AGENTWARE_DREAM_SCHEDULE", "HOME", "USERPROFILE", "AGENTWARE_KB_AUTOCOMMIT",
              "AGENTWARE_KB_MODE", "AGENTWARE_USER_HANDLE")
 
     # NAMESPACED, and the reason is a bug this mixin actually had. A mixin and
@@ -114,7 +114,8 @@ class _GuardedEnv:
         # signal is pinned: the gate logic, the session detector and any test
         # that injects `load=` explicitly are untouched.
         self._guardedenv_load_patch = mock.patch(
-            "os.getloadavg", return_value=(0.0, 0.0, 0.0))
+            "os.getloadavg", create=True,  # absent on Windows
+            return_value=(0.0, 0.0, 0.0))
         self._guardedenv_load_patch.start()
 
     def _satisfy_health_gate(self, kdir):

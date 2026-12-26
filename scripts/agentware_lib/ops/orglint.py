@@ -163,7 +163,7 @@ def _lint_shared_root(org_root, err):
                 if not fn.endswith(".md"):
                     continue
                 fpath = os.path.join(root, fn)
-                rel_disp = os.path.relpath(fpath, org_root)
+                rel_disp = os.path.relpath(fpath, org_root).replace(os.sep, "/")
                 try:
                     with open(fpath, "r", encoding="utf-8", errors="replace") as f:
                         content = f.read()

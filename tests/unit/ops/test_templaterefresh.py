@@ -51,7 +51,7 @@ class TemplateRefreshTestCase(unittest.TestCase):
 
     def write(self, name, text):
         path = os.path.join(self.tdir, name)
-        with open(path, "w", encoding="utf-8") as handle:
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
         return path
 
@@ -98,7 +98,7 @@ def _historical_texts(name):
         for sha in commits.stdout.split():
             blob = subprocess.run(["git", "show", "%s:%s" % (sha, rel)],
                                   cwd=REPO_ROOT, capture_output=True, text=True,
-                                  timeout=30)
+                                  encoding="utf-8", timeout=30)
             if blob.returncode == 0:
                 out.append(blob.stdout)
         return out
@@ -221,7 +221,7 @@ class RefreshTest(TemplateRefreshTestCase):
 
     def test_non_markdown_files_are_never_touched(self):
         path = os.path.join(self.tdir, "notes.txt")
-        with open(path, "w", encoding="utf-8") as handle:
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write("scratch\n")
         summary = templaterefresh.refresh_installed_templates(self.kdir)
         for key in ("refreshed", "current", "modified", "foreign"):

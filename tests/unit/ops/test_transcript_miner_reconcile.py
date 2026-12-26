@@ -311,7 +311,7 @@ class TestSnapshotBackfillHarness(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dst, True)
         self.home = tempfile.mkdtemp(prefix="aw_home_")   # empty => no leak
         self.addCleanup(shutil.rmtree, self.home, True)
-        p = mock.patch.dict(os.environ, {"HOME": self.home})
+        p = mock.patch.dict(os.environ, {"HOME": self.home, "USERPROFILE": self.home})
         p.start()
         self.addCleanup(p.stop)
         self._build_source_corpus()

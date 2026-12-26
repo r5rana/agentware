@@ -12,6 +12,22 @@ _hook_input="$(cat 2>/dev/null || true)"   # SessionStart JSON (carries session_
 
 KDIR="$(aw_knowledge_dir)"
 
+# Prechecks: what the hooks need but, being best-effort, would otherwise go
+# without in silence. Pure bash, because one of them is whether python works at
+# all. Nothing is added when everything is fine, and nothing here ever blocks.
+_warn=""
+if ! aw_find_python; then
+  _warn="
+AGENTWARE_WARNING: $(aw_python_advice) Until then its commands fail and conversation logs are incomplete. Tell the operator this first, and do not start onboarding without it."
+fi
+if [[ -n "$KDIR" && ! -d "$KDIR" ]]; then
+  _warn="$_warn
+AGENTWARE_WARNING: the configured knowledge dir '$KDIR' does not exist. If the operator has used agentware before, it may have moved or be on a drive that is not connected: ask them before running onboarding."
+elif [[ -n "$KDIR" ]] && ! { mkdir -p "$KDIR/logs" && [[ -w "$KDIR/logs" ]]; } 2>/dev/null; then
+  _warn="$_warn
+AGENTWARE_WARNING: '$KDIR/logs' is not writable, so this session is not being logged. Tell the operator."
+fi
+
 # Session id (feature 260713, Task 6): used to SEED this session's prefer-queue
 # watermark so the first Stop does not re-parse the whole cross-session
 # prompts.log. Best-effort; empty when absent/unparseable. This hook's jq ->
@@ -129,6 +145,8 @@ if [[ -n "${AGENTWARE_INVOKED_FROM:-}" ]] && [[ -n "$_proj_name" ]]; then
   CTX="$CTX
 AGENTWARE_INVOKED_FROM: project_name=$_proj_name project_dir=$_proj_dir repo_root=$_repo_root invoked_from=$AGENTWARE_INVOKED_FROM"
 fi
+
+CTX="$CTX$_warn"
 
 if command -v jq >/dev/null 2>&1; then
   jq -n --arg ctx "$CTX" \

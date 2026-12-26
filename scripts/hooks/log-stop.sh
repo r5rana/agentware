@@ -38,8 +38,8 @@ if [[ -n "$KDIR" && "$sid" != "unknown" ]]; then
 fi
 
 render() {  # render() <src.jsonl> <dst.md>  (best-effort; jsonl is source of truth)
-  if command -v python3 >/dev/null 2>&1; then
-    python3 "$RENDER" "$1" > "$2" 2>/dev/null || true
+  if aw_find_python; then
+    "$AW_PYTHON" "$RENDER" "$1" > "$2" 2>/dev/null || true
   fi
 }
 

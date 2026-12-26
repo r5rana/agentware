@@ -35,8 +35,8 @@ fi
 # sessions/<sid>/main.md (render-transcript.py computes the SAME
 # sha1(text.strip())[:12]). Best-effort (needs python3).
 turn=""
-if command -v python3 >/dev/null 2>&1; then
-  turn="$(printf '%s' "$prompt" | python3 -c 'import hashlib,sys; print(hashlib.sha1(sys.stdin.read().strip().encode("utf-8")).hexdigest()[:12])' 2>/dev/null)"
+if aw_find_python; then
+  turn="$(printf '%s' "$prompt" | "$AW_PYTHON" -c 'import hashlib,sys; print(hashlib.sha1(sys.stdin.read().strip().encode("utf-8")).hexdigest()[:12])' 2>/dev/null)"
 fi
 
 {

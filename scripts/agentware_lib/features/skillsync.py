@@ -57,6 +57,7 @@ import shutil
 import sys
 import tempfile
 
+import agentware_lib.core.filelock as filelock
 from agentware_lib.core.config import require_knowledge_dir
 from agentware_lib.core.dates import utc_now_iso
 from agentware_lib.core.paths import REPO_ROOT
@@ -166,8 +167,8 @@ def _skill_sync_lock():
     fcntl_mod = None
     try:
         import fcntl as fcntl_mod  # noqa: F401
-    except Exception:  # noqa: BLE001 - non-posix: degrade to no lock
-        fcntl_mod = None
+    except Exception:  # noqa: BLE001 - Windows; None still degrades to no lock
+        fcntl_mod = filelock.windows_flock()
     f = None
     try:
         try:
@@ -328,14 +329,14 @@ def _skill_install_snapshot(kdir, name, cache_dir, lock, force_conflict):
                 return False, verdict, ("CONFLICT: a skill dir already exists at %s "
                                         "that agentware did not install; remove it or "
                                         "re-run with --force-conflict" % dest)
-        os.replace(snap, dest)  # atomic move of the SAME vetted snapshot bytes
+        filelock.retry_busy(os.replace, snap, dest)  # atomic move of the SAME vetted snapshot bytes
         lock.setdefault("skills", {})[name] = {
             "tree_sha256": tree_hash,
             "status": "installed",
             "verdict": verdict,
             "authored_by": _skill_author(kdir, name),
             "vetted_at": utc_now_iso(),
-            "source_rel": os.path.join("skills", name),
+            "source_rel": "skills/%s" % name,
             "reason": ("REVIEW: unscannable/binary content" if verdict == "REVIEW" else None),
             # Per-entry install dir so reconcile/GC check the RIGHT cache even when
             # different skills were installed to different --harness-path targets (S3
@@ -487,7 +488,7 @@ def _skill_sync_reject(name, lock, cache_dir):
         conflict = True  # foreign dir/symlink -> never delete, surface (lexists)
     entry = lock.setdefault("skills", {}).get(name, {})
     entry.update({"status": "blocked", "reason": "operator-rejected",
-                  "source_rel": os.path.join("skills", name),
+                  "source_rel": "skills/%s" % name,
                   "vetted_at": utc_now_iso()})
     entry.setdefault("verdict", "BLOCK")
     lock["skills"][name] = entry

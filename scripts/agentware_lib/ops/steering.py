@@ -308,7 +308,7 @@ def _read_rule_count_baseline():
 def _write_rule_count_baseline(count):
     """Write the rule-count baseline file."""
     path = os.path.join(REPO_ROOT, ".rule-count-baseline")
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("%d\n" % count)
 
 

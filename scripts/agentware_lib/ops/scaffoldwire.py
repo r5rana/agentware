@@ -80,9 +80,9 @@ def write_text(root, rel, text, force=False):
     if rel.startswith("tests/"):
         marker = os.path.join(parent, "__init__.py")
         if not os.path.exists(marker):
-            with open(marker, "w", encoding="utf-8") as fh:
+            with open(marker, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("")
-    with open(dest, "w", encoding="utf-8") as fh:
+    with open(dest, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
     return rel
 
@@ -104,7 +104,7 @@ def insert_doc_row(root, unit):
     if last is None:
         raise ScaffoldError("%s has no module-router table to extend" % rel)
     lines.insert(last + 1, unitmod.render_doc_row(unit) + "\n")
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("".join(lines))
     return rel
 
@@ -127,7 +127,7 @@ def insert_parity_row(root, unit):
         raise ScaffoldError("%s does not end in a closing `]`: refusing to guess "
                             "where CURATED_ROWS ends" % rel)
     lines.insert(close, unitmod.render_parity_row(unit))
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("".join(lines))
     return rel
 
@@ -153,7 +153,7 @@ def insert_probe_entry(root, unit):
         raise ScaffoldError("%s does not end in a closing `}`: refusing to guess "
                             "where MUTATION_PROBES ends" % rel)
     lines.insert(close, unitmod.render_probe_entry(unit))
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("".join(lines))
     return rel
 
@@ -168,7 +168,7 @@ def regenerate(root=None):
             out.append((name, 127, "missing regenerator: %s" % argv[0]))
             continue
         proc = subprocess.run([sys.executable, script] + list(argv[1:]),
-                              cwd=top, capture_output=True, text=True)
+                              cwd=top, capture_output=True, text=True, encoding="utf-8", errors="replace")
         out.append((name, proc.returncode,
                     (proc.stdout or "").strip() or (proc.stderr or "").strip()))
     return out

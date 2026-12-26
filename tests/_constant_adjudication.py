@@ -200,7 +200,7 @@ for _name, _row in _LEGACY_ROWS.items():
 # under time pressure -- is the point.
 
 LEGACY_ONLY = {
-    # `_KB_MIGRATIONS` is the ONE ported constant that is designed to GROW: it is
+    # `_KB_MIGRATIONS` is a ported constant that is designed to GROW: it is
     # the registered-migration table, and every schema change this package will
     # ever ship appends a row to it. The pinned monolith literal therefore stops
     # being "the value the lib owes" the moment a migration lands, and holding
@@ -225,6 +225,19 @@ LEGACY_ONLY = {
                   "Migration 001's row is preserved verbatim, so a lost or "
                   "re-spelt monolith migration still fails the differ.",
         "follow_up": "task 90",
+    },
+    # The fence names the files in scripts/hooks, so it grows with that folder.
+    # The monolith's sixteen names stay spelled out: dropping one still reddens.
+    "_KERNEL_PATH_TOKENS": {
+        "literal": "('scripts/agentware', 'scripts/hooks', '.claude', "
+                   "'steering', 'AGENTS.md', 'CLAUDE.md', 'agentware.sh', "
+                   "'session-start.sh', 'log-stop.sh', 'log-prompt.sh', "
+                   "'log-tool.sh', 'log-subagent.sh', 'retrieval-state.sh', "
+                   "'codex-stream.py', 'render-transcript.py', 'commit-msg', "
+                   "'python.sh')",
+        "reason": "scripts/hooks/python.sh is new, and every hook runs it, so its "
+                  "bare name is refused too. The monolith's names are unchanged.",
+        "follow_up": "task 69",
     },
 }
 

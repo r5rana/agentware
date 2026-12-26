@@ -47,7 +47,7 @@ class _MinerBase(unittest.TestCase):
         # synthetic sid that happened to exist there would leak into a fixture.
         self.home = tempfile.mkdtemp(prefix="aw_home_")
         self.addCleanup(shutil.rmtree, self.home, True)
-        p = mock.patch.dict(os.environ, {"HOME": self.home})
+        p = mock.patch.dict(os.environ, {"HOME": self.home, "USERPROFILE": self.home})
         p.start()
         self.addCleanup(p.stop)
         # HERMETICITY: the miner gates' MIDDLE resolver rung is

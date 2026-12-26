@@ -71,7 +71,8 @@ from agentware_lib.features.graphdag.graphmanifest import (
     graph_manifest_errors,
 )
 from agentware_lib.features.graphdag.graphtopo import _graph_transitive_successors
-from agentware_lib.ops.planauthor.planedit import _atomic_write, _plan_path
+from agentware_lib.ops.planauthor.planedit import (
+    _atomic_write, _plan_path, plan_writer)
 from agentware_lib.ops.planauthor.planstate import (
     _load_plan_tolerant,
     cmd_plan_set_state,
@@ -339,6 +340,7 @@ def cmd_graph_status(args):
     return 0
 
 
+@plan_writer
 def cmd_graph_checkpoint(args):
     """Record an explicit checkpoint verdict on a graph node (append-only barrier).
 

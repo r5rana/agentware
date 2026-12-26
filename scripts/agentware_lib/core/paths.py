@@ -19,6 +19,7 @@ stdlib and nothing else from agentware_lib.
 """
 
 import os
+import sys
 
 
 def _find_repo_root(start):
@@ -47,4 +48,11 @@ REPO_ROOT = _find_repo_root(__file__)
 # The extensionless CLI entrypoint (scripts/agentware).
 CLI_SELF = os.path.join(REPO_ROOT, "scripts", "agentware")
 
-__all__ = ["REPO_ROOT", "CLI_SELF"]
+
+def cli_argv(cli=CLI_SELF):
+    """The argv prefix that runs `cli`. Windows cannot execute a script by its
+    `#!` line, so there the running interpreter is named explicitly."""
+    return [sys.executable, cli] if os.name == "nt" else [cli]
+
+
+__all__ = ["REPO_ROOT", "CLI_SELF", "cli_argv"]

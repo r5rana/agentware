@@ -80,7 +80,7 @@ def loop_sources(root=REPO_ROOT):
     if os.path.isfile(orch):
         out[ORCHESTRATOR] = _read(orch)
     for path in sorted(glob.glob(os.path.join(root, LIB_GLOB))):
-        out[os.path.relpath(path, root)] = _read(path)
+        out[os.path.relpath(path, root).replace(os.sep, "/")] = _read(path)
     return out
 
 
@@ -113,7 +113,7 @@ def capped_scripts(root=REPO_ROOT):
         for path in glob.glob(os.path.join(root, pattern)):
             if not os.path.isfile(path):
                 continue
-            rel = os.path.relpath(path, root)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
             if os.path.basename(rel).startswith("."):
                 continue
             seen[rel] = len(_read(path).splitlines())
@@ -189,7 +189,7 @@ def evaluate(fixture, root=REPO_ROOT):
                 % (name, len(where), ", ".join(where) or "none"))
         # The plan requires these live in NEW libs, not in the already-large hooks
         # lib nor the orchestrator.
-        if len(where) == 1 and where[0] in (ORCHESTRATOR, os.path.join("scripts", "loop", "hooks.sh")):
+        if len(where) == 1 and where[0] in (ORCHESTRATOR, "scripts/loop/hooks.sh"):
             violations.append(
                 "PLACEMENT: %s must be defined in a NEW loop lib, not %s"
                 % (name, where[0]))

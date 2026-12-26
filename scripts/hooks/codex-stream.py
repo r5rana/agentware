@@ -60,7 +60,7 @@ def _append(path, data):
     """Best-effort append (logging is a VIEW, never a gate — never raises)."""
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as fh:
+        with open(path, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(data)
     except Exception:
         pass
@@ -77,14 +77,19 @@ def _resolve_log_dir(arg_log_dir):
             import subprocess
             here = os.path.dirname(os.path.abspath(__file__))
             repo = os.path.dirname(os.path.dirname(here))
+            resolver = [os.path.join(repo, "scripts", "aw-knowledge-dir")]
+            if os.name == "nt":  # a script cannot be started by its #! line there
+                sys.path.append(os.path.join(repo, "scripts"))
+                from agentware_lib.core.gitio import git_bash
+                resolver.insert(0, git_bash() or "bash")
             kdir = subprocess.run(
-                [os.path.join(repo, "scripts", "aw-knowledge-dir")],
-                capture_output=True, text=True, timeout=10,
+                resolver,
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
             ).stdout.strip()
         except Exception:
             kdir = ""
     if kdir:
-        return os.path.join(kdir, "logs")
+        return os.path.join(os.path.normpath(kdir), "logs")
     here = os.path.dirname(os.path.abspath(__file__))
     repo = os.path.dirname(os.path.dirname(here))
     return os.path.join(repo, ".agentware-logs")
@@ -217,4 +222,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    if os.name == "nt":  # pipes default to the ANSI code page there
+        for _stream in (sys.stdin, sys.stdout):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1:]))

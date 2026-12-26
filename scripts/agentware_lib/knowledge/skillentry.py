@@ -117,6 +117,21 @@ def skill_md_path(dest_dir):
     return os.path.join(dest_dir, "SKILL.md")
 
 
+def skill_md_to_lf(dest_dir):
+    """Give a freshly copied SKILL.md LF line endings.
+
+    A git checkout on Windows usually has CRLF, and the frontmatter backfill
+    refuses such a file: the skill would be registered, then dropped by the next
+    `index rebuild` for having no id.
+    """
+    path = skill_md_path(dest_dir)
+    with open(path, "rb") as f:
+        raw = f.read()
+    if b"\r\n" in raw:
+        with open(path, "wb") as f:
+            f.write(raw.replace(b"\r\n", b"\n"))
+
+
 # Explicit facade export list (public AND underscore-private) — the entrypoint
 # binds these onto its own namespace via the re-export loop so external consumers
 # (tests/_fixtures.load_cli, the dashboard sidecar) keep reaching them as CLI.<name>.
@@ -125,6 +140,7 @@ _EXPORTS = [
     "SKILL_SUMMARY_FALLBACK",
     "SKILL_DEFAULT_TAGS",
     "skill_entry_id",
+    "skill_md_to_lf",
     "_skill_summary",
     "skill_register_entry",
     "skill_unregister_entry",

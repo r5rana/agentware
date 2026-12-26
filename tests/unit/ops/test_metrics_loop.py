@@ -14,7 +14,7 @@ class PlanSizeDerivationTest(MetricsTestCase):
     def _write_plan(self, feature, body):
         path = os.path.join(self.kdir, "work", feature, "plan.md")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         return path
 
@@ -109,7 +109,7 @@ class ContextTaxDerivationTest(MetricsTestCase):
 
     def _write_main_md(self, body):
         with open(os.path.join(self.kdir, "MAIN.md"), "w",
-                  encoding="utf-8") as f:
+                  encoding="utf-8", newline="\n") as f:
             f.write(body)
 
     def test_cache_read_per_turn_and_injected_tokens_on_fixed_fixture(self):
@@ -181,14 +181,14 @@ class PhaseCostsAndOutcomeTest(MetricsTestCase):
     def _write_plan(self, feature, body):
         path = os.path.join(self.kdir, "work", feature, "plan.md")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         return path
 
     def _write_metrics_jsonl(self, lines):
         path = os.path.join(self.kdir, "logs", "metrics.jsonl")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             for ln in lines:
                 f.write(json.dumps(ln) + "\n")
         return path
@@ -333,7 +333,7 @@ class LoopAnalyticsTest(MetricsTestCase):
     def _write_metrics_jsonl(self, lines):
         path = os.path.join(self.kdir, "logs", "metrics.jsonl")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             for ln in lines:
                 f.write(json.dumps(ln) + "\n")
         return path
@@ -341,7 +341,7 @@ class LoopAnalyticsTest(MetricsTestCase):
     def _write_plan(self, feature, body):
         path = os.path.join(self.kdir, "work", feature, "plan.md")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         return path
 

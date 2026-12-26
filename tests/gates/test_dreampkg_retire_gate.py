@@ -207,7 +207,7 @@ class MutationTest(unittest.TestCase):
         # reintroduction in shipped code.
         self.assertEqual(gate.SCAN_EXEMPT_DIRS, ("tests",))
         self.assertEqual(sorted(gate.SCAN_EXEMPT_FILES),
-                         [os.path.join("scripts", "agentware_legacy.py")])
+                         ["scripts/agentware_legacy.py"])
         # ...and every entry is keyed by a NON-EMPTY identity anchor, so no
         # exemption can be granted on the strength of a path alone.
         for rel, anchor in gate.SCAN_EXEMPT_FILES.items():
@@ -263,7 +263,7 @@ class MutationTest(unittest.TestCase):
         # verbatim, which is the only reason it is exempt), and once the monolith
         # is gone the entry must read as retired rather than as an exemption
         # still in force over something.
-        legacy = os.path.join("scripts", "agentware_legacy.py")
+        legacy = "scripts/agentware_legacy.py"
         self.assertIn(legacy, gate.SCAN_EXEMPT_FILES)
         if os.path.isfile(os.path.join(REPO, legacy)):
             self.assertEqual(gate.stale_exemptions(REPO), [])

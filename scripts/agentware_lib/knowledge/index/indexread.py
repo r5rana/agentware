@@ -13,7 +13,7 @@ validators + the derived-roster rendering/injection lint ->
 agentware_lib.knowledge.index.indexvalidate; the entry-file scan/inference + the
 KB-rebuild orchestrators -> agentware_lib.knowledge.index.indexrebuild; the
 cmd_index_* handlers -> agentware_lib.features.indexcmd.
-Layer deps: knowledge -> core (module-level kblayout for INDEX_REL only), all
+Layer deps: knowledge -> core (module-level kblayout for INDEX_REL, and filelock), all
 DOWNWARD. NO MODULE-LEVEL upward or cyclic import; this is the sink of the index
 package (its siblings import IT, never the reverse). ONE deliberate exception,
 FUNCTION-LOCAL: `_try_rebuild_missing_index` imports the `indexrebuild` sibling at
@@ -32,6 +32,7 @@ are moved here VERBATIM.
 import json
 import os
 
+import agentware_lib.core.filelock as filelock
 from agentware_lib.core.kblayout import INDEX_REL
 
 
@@ -164,7 +165,7 @@ def load_index(kdir, _allow_rebuild=True):
     """
     path = index_path(kdir)
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with filelock.retry_busy(open, path, "r", encoding="utf-8") as f:
             data = json.load(f)
     except FileNotFoundError:
         if _allow_rebuild and _try_rebuild_missing_index(kdir):

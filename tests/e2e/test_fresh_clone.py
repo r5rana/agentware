@@ -104,7 +104,7 @@ def _hermetic_env(tmp_home, tmp_kb):
     deterministic.
     """
     env = dict(os.environ)
-    env["HOME"] = tmp_home
+    env["HOME"] = env["USERPROFILE"] = tmp_home  # `~` on Windows is the latter
     env["AGENTWARE_KNOWLEDGE_DIR"] = tmp_kb
     env.pop("AGENTWARE_KB_AUTOCOMMIT", None)
     env.pop("AGENTWARE_KB_PUSH", None)

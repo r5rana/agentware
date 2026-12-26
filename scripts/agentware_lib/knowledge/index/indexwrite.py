@@ -12,7 +12,7 @@ agentware_lib.knowledge.index.indexvalidate; the entry-file scan/inference + the
 KB-rebuild orchestrators (rebuild_kb is the SOLE preserve_fingerprint=True
 caller) -> agentware_lib.knowledge.index.indexrebuild; the cmd_index_* handlers
 -> agentware_lib.features.indexcmd.
-Layer deps: knowledge -> core (module-level core.dates) + the SAME-PACKAGE sink
+Layer deps: knowledge -> core (module-level core.dates and core.filelock) + the SAME-PACKAGE sink
 sibling agentware_lib.knowledge.index.indexread (via the `indexread` module
 alias, so a monkeypatch of the owner propagates), all DOWNWARD. NO upward and NO
 cyclic import (indexread does not import this module).
@@ -29,6 +29,7 @@ import stat as _stat
 import tempfile
 
 import agentware_lib.core.dates as dates
+import agentware_lib.core.filelock as filelock
 import agentware_lib.knowledge.index.indexread as indexread
 
 
@@ -85,13 +86,15 @@ def save_index(kdir, data, preserve_fingerprint=False):
     d = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(prefix=".index.", suffix=".tmp", dir=d)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
         os.chmod(tmp, _replace_mode(path))
-        os.replace(tmp, path)
+        # Readers (recall, the dashboard, a virus scanner) take no lock, and on
+        # Windows any of them blocks the replace.
+        filelock.retry_busy(lambda: os.replace(tmp, path))
     except BaseException:
         # Never leave a .index.*.tmp behind, on ANY exit path including
         # KeyboardInterrupt — the temp file lives in the knowledge dir and would

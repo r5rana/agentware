@@ -14,6 +14,7 @@ from tests._paths import REPO_ROOT
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -72,7 +73,7 @@ class LockStatusTests(unittest.TestCase):
         # A separate process (like agentware.sh) must observe a live in-proc lock.
         self.mod.dream_acquire_lock(self.kdir, lock_rel=self.rel)
         env = dict(os.environ, AGENTWARE_KNOWLEDGE_DIR=self.kdir)
-        cp = subprocess.run([CLI, "tick", "--lock-status"], env=env,
+        cp = subprocess.run([sys.executable, CLI, "tick", "--lock-status"], env=env,
                             stdout=subprocess.PIPE, text=True, check=False)
         self.assertEqual(cp.stdout.strip(), "held")
 

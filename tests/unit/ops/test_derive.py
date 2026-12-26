@@ -114,7 +114,7 @@ class _KbBase(unittest.TestCase):
     def write(self, rel, text):
         path = os.path.join(self.kdir, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         return path
 

@@ -79,7 +79,7 @@ def _audit_tests_check():
         proc = subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
             cwd=REPO_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True, env=test_env)
+            universal_newlines=True, encoding="utf-8", errors="replace", env=test_env)
     except OSError as exc:
         return {"name": "unittest", "ok": False,
                 "details": ["could not launch unittest: %s" % exc]}
@@ -119,7 +119,7 @@ def _audit_gate_check(kdir):
             [sys.executable, os.path.join(REPO_ROOT, "scripts", "agentware"),
              "eval", "--strategy", "bm25", "--gate", "--format", "json"],
             cwd=REPO_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            universal_newlines=True, env=env)
+            universal_newlines=True, encoding="utf-8", errors="replace", env=env)
     except OSError as exc:
         return {"name": "benchmark_gate", "ok": False,
                 "details": ["could not launch eval --gate: %s" % exc]}
@@ -334,7 +334,7 @@ def _append_graph_health_metric(kdir, data, ts=None):
         rec.update(gh)
         logs = os.path.join(kdir, "logs")
         os.makedirs(logs, exist_ok=True)
-        with open(os.path.join(logs, "metrics.jsonl"), "a", encoding="utf-8") as f:
+        with open(os.path.join(logs, "metrics.jsonl"), "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         pass

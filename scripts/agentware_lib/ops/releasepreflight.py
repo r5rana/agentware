@@ -92,13 +92,13 @@ def _pkg_preflight_selftest():
         def g(*a):
             return subprocess.run(["git", "-C", repo] + list(a), check=False,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  text=True)
+                                  text=True, encoding="utf-8", errors="replace")
         g("init", "-q", "-b", "main")
         g("config", "user.email", "preflight@test")
         g("config", "user.name", "Preflight")
         g("config", "gpg.format", "ssh")
         g("config", "user.signingkey", key + ".pub")
-        with open(os.path.join(repo, "f"), "w") as f:
+        with open(os.path.join(repo, "f"), "w", newline="\n") as f:
             f.write("x")
         # DELIBERATELY a blanket add, and the only one left in the lib. `repo` is
         # a throwaway git repo this function just created in a tempdir, holding
@@ -118,7 +118,7 @@ def _pkg_preflight_selftest():
         with open(key + ".pub") as f:
             keytype, keydata = f.read().split()[:2]
         signers = os.path.join(tmp, "allowed_signers")
-        with open(signers, "w") as f:
+        with open(signers, "w", newline="\n") as f:
             f.write("preflight@test %s %s\n" % (keytype, keydata))
         if not PKG_CHANNEL_RE.match("v2.0.0"):
             return False, "channel regex rejected v2.0.0"

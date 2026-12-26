@@ -42,7 +42,7 @@ Does NOT own: the admission bar (ops.preferadmit); writing a capture
 lives with the other handlers (ops.prefercmd);
 classification, approval and rejection (ops.preferclassify); the miner that feeds
 this (ops.sessionparse.minerscan); the digest and CLI (ops.prefercmd).
-Layer deps: ops -> core (config, dates) plus stdlib.
+Layer deps: ops -> core (config, dates, filelock) plus stdlib.
 Fan-in: 3 at landing (regen: python3 tests/_manifest_gen.py --write).
 
 The bodies are a PURE MOVE from the monolith — byte-identical, comments and all.
@@ -55,6 +55,7 @@ import os
 import time
 
 import agentware_lib.core.config as config
+import agentware_lib.core.filelock as filelock
 from agentware_lib.core.config import require_knowledge_dir, resolve_knowledge_dir
 from agentware_lib.core.dates import _now_iso
 from agentware_lib.core.projectcontext import _canonical_project_key, _resolve_context
@@ -119,7 +120,13 @@ def _prefer_queue_lock(qpath):
     (a lock the OS already dropped is not something a caller can act on), and the
     handle is closed exactly once on every path.
     """
-    import fcntl
+    try:
+        import fcntl
+    except ImportError:  # Windows
+        fcntl = filelock.windows_flock()
+    if fcntl is None:
+        yield None
+        return
     try:
         lf = open(qpath + ".lock", "a+")
     except OSError:
@@ -422,7 +429,7 @@ def _prefer_queue_scan(kdir, sid, cwd, prompts_path=None):
                     ensure_ascii=False))
 
             if out_lines:
-                with open(qpath, "a", encoding="utf-8") as qf:
+                with open(qpath, "a", encoding="utf-8", newline="\n") as qf:
                     qf.write("\n".join(out_lines) + "\n")
             _atomic_write(cpath, json.dumps(
                 _queue_advance_cursor(cursors, sid, end), ensure_ascii=False))

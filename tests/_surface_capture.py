@@ -109,13 +109,24 @@ def jsonable(value):
     return repr(value)
 
 
+def _required(action):
+    """Whether the operator must supply it.
+
+    Python before 3.13 marks a `*` positional required although argparse accepts
+    it empty; the capture records what the operator meets, on any version.
+    """
+    if not action.option_strings and action.nargs == argparse.ZERO_OR_MORE:
+        return False
+    return bool(action.required)
+
+
 def action_record(action):
     """One action as its machine-comparable fields. Never reads prose."""
     return {
         "kind": type(action).__name__,
         "dest": action.dest,
         "option_strings": list(action.option_strings),
-        "required": bool(action.required),
+        "required": _required(action),
         "nargs": jsonable(action.nargs),
         "default": jsonable(action.default),
         "choices": None if action.choices is None else [

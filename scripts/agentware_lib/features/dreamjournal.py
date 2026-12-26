@@ -77,7 +77,7 @@ def _dream_write_failure_capture(kdir, started, step, text):
         rel = _dream_failure_log_rel(started)
         path = os.path.join(kdir, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
             f.write("===== dream %s step %s =====\n" % (started, step))
             f.write(text if text.endswith("\n") else text + "\n")
         return rel
@@ -91,7 +91,7 @@ def _dream_write_journal(kdir, cycle):
         path = os.path.join(kdir, DREAM_JOURNAL_REL)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         new = not os.path.exists(path)
-        with open(path, "a", encoding="utf-8") as f:
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
             if new:
                 f.write("# Dream Journal\n\n> Deterministic append-only "
                         "maintenance log (machine-local; gitignored via logs/). "
@@ -153,7 +153,7 @@ def _dream_emit_metric(kdir, cycle):
         logs = os.path.join(kdir, "logs")
         os.makedirs(logs, exist_ok=True)
         with open(os.path.join(logs, "metrics.jsonl"), "a",
-                  encoding="utf-8") as f:
+                  encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         pass

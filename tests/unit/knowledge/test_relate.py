@@ -232,7 +232,7 @@ class RelateTest(SyntheticKBTestCase):
 
     # --- hardening (adversarial-review findings) -----------------------------
     def _write_subject_md(self, frontmatter_lines):
-        with open(self._entry_path(SUBJECT), "w", encoding="utf-8") as f:
+        with open(self._entry_path(SUBJECT), "w", encoding="utf-8", newline="\n") as f:
             f.write("---\n" + "\n".join(frontmatter_lines) + "\n---\n\n# new\n\n"
                     "cache invalidation race body\n")
 
@@ -256,7 +256,7 @@ class RelateTest(SyntheticKBTestCase):
         # F3: a file opening with `---` and a stray `---` rule but no real fields
         # yields split_frontmatter=={} (non-None); must be refused (else the edge
         # would be injected into the document BODY).
-        with open(self._entry_path(SUBJECT), "w", encoding="utf-8") as f:
+        with open(self._entry_path(SUBJECT), "w", encoding="utf-8", newline="\n") as f:
             f.write("---\nThis is a plain document opening with a rule.\n\n"
                     "some prose here\n\n---\n\nAfter the horizontal rule.\n")
         md_before, idx_before = self._md_bytes(SUBJECT), self._index_bytes()
@@ -284,7 +284,7 @@ class RelateTest(SyntheticKBTestCase):
         # (e.g. a kernel .claude/** governance file).
         victim = os.path.join(os.path.dirname(self.kdir),
                               "RELATE-VICTIM-%s.md" % os.path.basename(self.kdir))
-        with open(victim, "w", encoding="utf-8") as f:
+        with open(victim, "w", encoding="utf-8", newline="\n") as f:
             f.write("---\nid: evil-subject\ntitle: v\ncategory: learnings\n"
                     "tags: [x]\ncreated: %s\nauthor: t\nsummary: s\n---\n\nbody\n"
                     % AS_OF)

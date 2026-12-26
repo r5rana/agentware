@@ -70,12 +70,12 @@ POLICY = (
                ".windsurfrules"),
      "reason": "another harness's own always-on rules file -- same injection "
                "guarantee, read by a vendor this repo never tests with"},
-    {"class": PERSONA, "kind": "glob", "dir": os.path.join(".claude", "agents"),
+    {"class": PERSONA, "kind": "glob", "dir": ".claude/agents",
      "suffix": ".md", "min": 1,
      "reason": "a spawned subagent's system prompt, always-on for the whole "
                "of that agent's life"},
     {"class": INJECTOR, "kind": "literal",
-     "paths": (os.path.join("scripts", "hooks", "session-start.sh"),),
+     "paths": ("scripts/hooks/session-start.sh",),
      "reason": "emits the status banner and the knowledge entry document into "
                "every session; its comments ship in the clone"},
 )

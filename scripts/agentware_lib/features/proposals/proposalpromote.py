@@ -209,7 +209,7 @@ def _promote_rewrite(kdir, dest_md, reviewed_by):
     try:
         with open(dest_md, "r", encoding="utf-8") as f:
             text = f.read()
-        with open(dest_md, "w", encoding="utf-8") as f:
+        with open(dest_md, "w", encoding="utf-8", newline="\n") as f:
             f.write(_promote_frontmatter(text, promoted_by, reviewed_by,
                                          dates._today()))
     except OSError as exc:

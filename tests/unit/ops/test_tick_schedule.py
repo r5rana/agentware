@@ -37,7 +37,7 @@ def _job(key, enabled=True, due=True, run_result=None, raise_on=None):
 
 
 class TickScheduleTestCase(unittest.TestCase):
-    _KEYS = ("HOME", "AGENTWARE_KNOWLEDGE_DIR", "AGENTWARE_NESTED_UNITTEST")
+    _KEYS = ("HOME", "USERPROFILE", "AGENTWARE_KNOWLEDGE_DIR", "AGENTWARE_NESTED_UNITTEST")
 
     def setUp(self):
         self.mod = load_cli()
@@ -49,7 +49,7 @@ class TickScheduleTestCase(unittest.TestCase):
         os.makedirs(os.path.join(self.kdir, "logs"))
         self._env = {k: os.environ.get(k) for k in self._KEYS}
         self.addCleanup(self._restore)
-        os.environ["HOME"] = self.home
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self.home
         os.environ["AGENTWARE_KNOWLEDGE_DIR"] = self.kdir
         os.environ["AGENTWARE_NESTED_UNITTEST"] = "1"   # skip launchctl/crontab
 

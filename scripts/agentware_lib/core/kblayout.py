@@ -170,7 +170,7 @@ def _ensure_kb_gitignore(kdir):
     """
     path = os.path.join(kdir, GITIGNORE_REL)
     if not os.path.exists(path):
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(KB_GITIGNORE_CONTENT)
         return "created"
     with open(path, "r", encoding="utf-8") as f:
@@ -182,7 +182,7 @@ def _ensure_kb_gitignore(kdir):
     if not missing:
         return "kept"
     sep = "" if existing.endswith("\n") or existing == "" else "\n"
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.write(sep + "\n# Local-only run state (added by agentware).\n"
                 + "".join(_gitignore_rule_line(rule) + "\n" for rule in missing))
     return "appended"

@@ -12,6 +12,7 @@ Runner: python3 -m unittest tests.e2e.test_pkg_smoke -v
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -100,7 +101,7 @@ class SmokeTestCase(unittest.TestCase):
     def test_run_bounded_real_timeout(self):
         # Exercise the REAL hard-timeout path with a sleepy command.
         rc, detail = self.mod._pkg_run_bounded(
-            ["/bin/sh", "-c", "sleep 5"], self.kdir, None, timeout=1)
+            [sys.executable, "-c", "import time; time.sleep(5)"], self.kdir, None, timeout=1)
         self.assertEqual(rc, 124)
         self.assertIn("timed out", detail)
 

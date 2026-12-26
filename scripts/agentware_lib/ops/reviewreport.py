@@ -323,7 +323,7 @@ def _review_append_worklog_callout(worklog_path, findings, stream=None):
         return 0
     blocks = [_review_callout_marker(f) for f in findings]
     try:
-        with open(worklog_path, "a", encoding="utf-8") as fh:
+        with open(worklog_path, "a", encoding="utf-8", newline="\n") as fh:
             fh.write("\n" + "\n".join(blocks))
     except OSError as exc:
         stream.write("⚠️  WARN [adversarial-review]: could not write "

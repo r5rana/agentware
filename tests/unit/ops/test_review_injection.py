@@ -4,6 +4,8 @@ See `tests.unit.ops._review_orchestrator_support` for the
 shared header.
 """
 
+from tests._paths import HAS_MODE_BITS
+
 from tests.unit.ops._review_orchestrator_support import (  # noqa: F401
     _reviewer_out, io, json, load_cli, os, shutil, tempfile, unittest)
 
@@ -220,6 +222,7 @@ class NulByteArgvHardeningTests(unittest.TestCase):
         os.environ["AGENTWARE_CLI"] = script
         return script
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_nul_byte_in_prompt_never_raises_and_audit_runs(self):
         # The exact live repro from the audit: this call used to raise
         # ValueError('embedded null byte') out of the entire gate.
@@ -233,6 +236,7 @@ class NulByteArgvHardeningTests(unittest.TestCase):
                          "RUNS — never a pre-fork ValueError crash")
         self.assertEqual(self.sleeps, [])
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_spawn_once_sanitizes_nul_in_argv_and_never_raises(self):
         script = self._fake_cli("printf 'ran'\n")
         res = self.mod._review_spawn_once(
@@ -374,6 +378,7 @@ class PromptArgvSizeContainmentTests(unittest.TestCase):
             os.environ["AGENTWARE_CLI"] = self._env_cli
         shutil.rmtree(self.tmp, ignore_errors=True)
 
+    @unittest.skipUnless(HAS_MODE_BITS, "the stub agent is an executable shell script")
     def test_oversize_prompt_is_delivered_via_stdin_end_to_end(self):
         # The live repro from the audit: a 2MB prompt (bigger than macOS's
         # whole ARG_MAX and Linux's per-arg MAX_ARG_STRLEN) used to fail

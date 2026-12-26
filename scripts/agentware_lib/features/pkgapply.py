@@ -126,16 +126,13 @@ def _pkg_run_bounded(cmd, cwd, kdir, timeout):
     env.setdefault("AGENTWARE_NESTED_UNITTEST", "1")   # never recurse into the suite
     try:
         proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True,
+                                stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                                 start_new_session=True)
         with proc:
             try:
                 out, _e = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(proc.pid, 9)
-                except (OSError, ProcessLookupError):
-                    proc.kill()
+                gitio._kill_tree(proc)
                 proc.wait()
                 return 124, "timed out after %ds" % timeout
             rc = proc.returncode
@@ -159,7 +156,7 @@ def _pkg_smoke(kdir, timeout=PKG_SMOKE_TIMEOUT, target=None):
     GENEROUS hard timeout so a growing suite never false-FAILs a good tag into
     rollback. PASS = every step exits 0. Returns {ok, steps, detail}."""
     target = target or REPO_ROOT
-    cli = os.path.join(target, "scripts", "agentware")
+    cli = paths.cli_argv(os.path.join(target, "scripts", "agentware"))
     steps = []
     syn = _pkg_syntax_check(target)
     steps.append({"name": "syntax", "ok": syn is None,
@@ -167,11 +164,11 @@ def _pkg_smoke(kdir, timeout=PKG_SMOKE_TIMEOUT, target=None):
     # Short-circuit: a syntax-broken CLI cannot be exec'd — skip the rest, FAIL.
     if syn is None:
         checks = [
-            ("steering-lint", [cli, "steering", "lint"], None),
-            ("config-resolve", [cli, "config", "--knowledge-dir-only"], kdir),
-            ("index-validate", [cli, "index", "validate"], kdir),
-            ("canary-recall", [cli, "recall", "smoke canary liveness probe",
-                               "--format", "json"], kdir),
+            ("steering-lint", cli + ["steering", "lint"], None),
+            ("config-resolve", cli + ["config", "--knowledge-dir-only"], kdir),
+            ("index-validate", cli + ["index", "validate"], kdir),
+            ("canary-recall", cli + ["recall", "smoke canary liveness probe",
+                                     "--format", "json"], kdir),
         ]
         for name, cmd, kd in checks:
             rc, detail = _pkg_run_bounded(cmd, target, kd, timeout)
@@ -188,7 +185,7 @@ def _pkg_git_process_live(target):
     lock is still cleanable (the caller also gates on lock mtime age)."""
     try:
         cp = subprocess.run(["pgrep", "-fl", "git"], stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, text=True, timeout=5,
+                            stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", timeout=5,
                             check=False)
     except (OSError, subprocess.SubprocessError):
         return False
@@ -337,13 +334,13 @@ def _pkg_migrate_after_apply(target, kdir):
       'ok'      — migrate applied / nothing pending (payload = JSON result)
       'refused' — a RESTRUCTURING migration is pending (emit a workorder, keep pkg)
       'error'   — older-CLI guard or exec failure (a real error)."""
-    cli = os.path.join(target, "scripts", "agentware")
+    cli = paths.cli_argv(os.path.join(target, "scripts", "agentware"))
     env = _git_noninteractive_env()
     env["AGENTWARE_KNOWLEDGE_DIR"] = kdir
     try:
-        cp = subprocess.run([cli, "migrate", "--apply", "--format", "json"],
+        cp = subprocess.run(cli + ["migrate", "--apply", "--format", "json"],
                             cwd=target, env=env, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True,
+                            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
                             timeout=PKG_SMOKE_TIMEOUT)
     except subprocess.TimeoutExpired:
         return "error", {"detail": "migrate --apply timed out"}
