@@ -41,4 +41,9 @@ POST_CLI="$(scripts/agentware config --post-cli-only 2>/dev/null || echo "$CLI")
 POST_MODEL="$(scripts/agentware config --post-model-only 2>/dev/null || echo "$MODEL")"
 POST_LOCAL="$(scripts/agentware config --post-local-only 2>/dev/null || echo "")"
 
+# Optional per-run CLI flag overrides (--pre-model / --main-model / --post-model).
+[[ -n "${CLI_PRE_MODEL:-}" ]] && PRE_MODEL="$CLI_PRE_MODEL"
+[[ -n "${CLI_MAIN_MODEL:-}" ]] && MAIN_MODEL="$CLI_MAIN_MODEL"
+[[ -n "${CLI_POST_MODEL:-}" ]] && POST_MODEL="$CLI_POST_MODEL"
+
 :

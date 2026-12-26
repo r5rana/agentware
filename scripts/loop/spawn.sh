@@ -96,7 +96,7 @@ $_skill_line"
 resolve_role_axes() {
   case "$1" in
     pre)   R_CLI="$PRE_CLI";  R_MODEL="$PRE_MODEL";  R_LOCAL="$PRE_LOCAL" ;;
-    main)  R_CLI="$MAIN_CLI"; R_MODEL="$MAIN_MODEL"; R_LOCAL="$MAIN_LOCAL" ;;
+    main)  R_CLI="$MAIN_CLI"; R_MODEL="${ACTIVE_MAIN_MODEL:-$MAIN_MODEL}"; R_LOCAL="$MAIN_LOCAL" ;;
     post)  R_CLI="$POST_CLI"; R_MODEL="$POST_MODEL"; R_LOCAL="$POST_LOCAL" ;;
     cloud) R_CLI="claude";    R_MODEL="";            R_LOCAL="" ;;
     *)     R_CLI="$CLI";      R_MODEL="$MODEL";       R_LOCAL="" ;;

@@ -88,6 +88,14 @@ check_no_progress() {
   if [[ "$after" == "$before" ]]; then
     noprogress_streak=$((noprogress_streak + 1))
     log "⚠ No-progress (stall) main iteration: $noprogress_streak/$NOPROGRESS_LIMIT (no git diff, no tool call, no plan-status change)."
+    local effective_model="${ACTIVE_MAIN_MODEL:-$MAIN_MODEL}"
+    if [[ -n "${FALLBACK_MODEL:-}" && "${task_escalated:-false}" != true && $noprogress_streak -ge ${ESCALATE_AFTER:-2} && "$effective_model" != "$FALLBACK_MODEL" ]]; then
+      log "⚠ Task ${active_task_id:-?} stalled $noprogress_streak time(s) on model '${effective_model:-default}' — escalating to fallback model '$FALLBACK_MODEL'."
+      ACTIVE_MAIN_MODEL="$FALLBACK_MODEL"
+      task_escalated=true
+      noprogress_streak=0
+      return 0
+    fi
     if [[ $noprogress_streak -ge $NOPROGRESS_LIMIT ]]; then
       echo "AW_NOPROGRESS_ABORT: $noprogress_streak consecutive main iterations made no progress (no git diff AND no valid tool call AND no plan-status change)."
       echo "The main executor appears stalled; aborting cleanly so the iteration budget is not silently burned."

@@ -56,13 +56,16 @@ run_main_loop() {
   # Track task burndown across iterations for the per-iteration emission (Task 6).
   prev_remaining=$(open_markers)
   noprogress_streak=0
+  active_task_id="$(current_task_id)"
+  task_escalated=false
+  ACTIVE_MAIN_MODEL="$(current_task_model)"
 
   # Stage propagation (Task 7): main-loop spawns are attributed to loop-main.
   export AGENTWARE_STAGE="loop-main"
   export AGENTWARE_ORIGIN="loop-exec"  # Provenance origin (Task 7a): tag origin=loop
 
   local i main_role np_sig_before it_t0 it_wall iter_output
-  local cur_remaining done_delta iter_promise unpromoted
+  local cur_remaining done_delta iter_promise unpromoted cur_task_id
   for i in $(seq 1 "$MAX_ITERATIONS"); do
     echo "$i" > "$STATE_DIR/.iteration"
     LOOP_ITERATIONS_USED="$i"   # tracked for the terminal outcome event (Task 7)
@@ -73,6 +76,18 @@ run_main_loop() {
     # a weak/local main executor — Task 3).
     main_role=main
     [[ "$CURRENT_PROMPT" == "$PROMOTE_PROMPT" ]] && main_role=cloud
+    if [[ "$main_role" == main ]]; then
+      cur_task_id="$(current_task_id)"
+      if [[ "$cur_task_id" != "$active_task_id" ]]; then
+        active_task_id="$cur_task_id"
+        task_escalated=false
+        noprogress_streak=0
+        ACTIVE_MAIN_MODEL="$(current_task_model)"
+      elif [[ "$task_escalated" != true ]]; then
+        ACTIVE_MAIN_MODEL="$(current_task_model)"
+      fi
+      [[ -n "${ACTIVE_MAIN_MODEL:-}" ]] && log "Task ${active_task_id:-?} model: $ACTIVE_MAIN_MODEL"
+    fi
     # Snapshot the progress signals BEFORE spawning so the no-progress circuit
     # breaker (Task 4) can tell whether this iteration actually moved anything.
     np_sig_before="$(progress_signature)"
