@@ -747,7 +747,9 @@ scripts/agentware dream --uninstall-schedule          # remove it (idempotent)
 
 On macOS this writes a `LaunchAgent` plist to
 `~/Library/LaunchAgents/com.agentware.dream.plist`; elsewhere it writes a crontab
-fragment to `~/.agentware/dream.cron` and installs it. **Manual setup** on an
+fragment to `~/.agentware/dream.cron` and installs it. On Windows, where
+memfor does not support scheduling yet, and on a Linux without a `crontab` command,
+it refuses with exit code 2 and writes nothing. **Manual setup** on an
 unsupported platform: schedule any task runner to invoke
 `nice -n 10 <repo>/scripts/agentware dream` at your chosen time — the command is
 self-contained and non-interactive. To disable entirely:
@@ -806,7 +808,8 @@ authorized R-GIT-02 exception), re-smokes to confirm restoration, and
 `logs/tick-scheduler.log`) dispatches a job-agnostic registry. The updater is the
 first job — it due-gates in-band (~6h since last check, wall-clock so a slept
 machine self-corrects), holds a single-writer lock distinct from `dream.lock`, and
-**defers while a loop session is active** so an apply never lands mid-loop.
+**defers while a loop session is active** so an apply never lands mid-loop. As with
+dream, the install needs launchd or `crontab`, so it refuses on Windows for now.
 
 ```bash
 scripts/agentware config --set-updater on      # opt-in (default OFF; a runtime kill switch)

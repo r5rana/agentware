@@ -2510,6 +2510,11 @@
     {
       "layer": "tests",
       "line_cap": 600,
+      "path": "tests/integration/test_windows_jq_line_ends.py"
+    },
+    {
+      "layer": "tests",
+      "line_cap": 600,
       "path": "tests/integration/test_windows_paths_and_processes.py"
     },
     {
@@ -5766,7 +5771,8 @@
         "_dream_launchd_plist_path",
         "_dream_schedule_hm",
         "_dream_scheduler_log_path",
-        "_dream_uninstall_schedule"
+        "_dream_uninstall_schedule",
+        "_refuse_without_crontab"
       ],
       "depended_on_by": [
         "agentware_lib.features.dream",

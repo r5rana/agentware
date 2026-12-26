@@ -657,6 +657,11 @@ OFF / opt-in**, never runs while a loop session is active, and runs at low
 priority. Phase 1 is strictly deterministic (no LLM, no destructive
 deletes/merges, no auto-promotion). Full details live in `docs/GUIDE.md`.
 
+**On Windows, skip this step and do not offer it.** memfor does not support scheduling
+there yet, so `dream --install-schedule` refuses. On Linux, run `command -v crontab`
+before you ask: if it prints nothing, the install refuses there too, so say so, skip
+this step without turning dream on, and offer it again once cron is there.
+
 **In team mode, dream is the KB-maintenance + convergence-sync system** (NOT the
 package-update channel — that is the dedicated **signed updater + shared tick**,
 Step 7b-5). Each cycle pulls the latest shared **KB** from upstream, then runs a
@@ -736,6 +741,10 @@ It is **default OFF / opt-in**, never lands an apply while a loop session is act
 and is a runtime kill switch (turning it OFF skips the job without uninstalling the
 tick). The migration runner rides along after a verified apply. Full details live in
 `docs/GUIDE.md` and `docs/release-signing.md`.
+
+**On Windows, or a Linux without `crontab`, skip this step too**, for the same reason
+as Step 7b-3: nothing can schedule the tick there, and `tick --install-schedule`
+refuses. Leave the updater off.
 
 1. Ask once: **"Enable automatic signed-channel agentware updates — a shared 30-min
    tick that applies only VERIFIED signed releases (checks ~6h, smoke-tests,
